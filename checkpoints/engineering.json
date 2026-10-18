@@ -1,0 +1,131 @@
+{
+  "project": "BotsTeam 2.0",
+  "checkpoint_schema": 2,
+  "recorded_at_utc": "2026-10-18T12:06:08.821428+00:00",
+  "status": "PHASE_A_CODING_IN_PROGRESS",
+  "scope": {
+    "functional_modules": 96,
+    "master_e2e": 60,
+    "ux_requirements": 114,
+    "dependency_gates": [
+      "DEP-01",
+      "DEP-02",
+      "DEP-03",
+      "DEP-04",
+      "DEP-05",
+      "DEP-06",
+      "DEP-07",
+      "DEP-08",
+      "DEP-09",
+      "DEP-10"
+    ]
+  },
+  "full_modules_completed_verified": [],
+  "full_product_complete": false,
+  "repository": {
+    "branch": "engineering/integration",
+    "head": "718606cd6d4cc72fb92a1b2fbc7961bd12837422",
+    "remote": "https://github.com/mintzocloud-coder/botsteam.git",
+    "github_account_observed": "mintzocloud-coder",
+    "repository_search": "botsteam returned no repositories",
+    "repository_creation_blocker": null,
+    "source_commit": "718606cd6d4cc72fb92a1b2fbc7961bd12837422",
+    "github_write_access_verified": true
+  },
+  "parallelism": {
+    "coordinator": 1,
+    "workers": 6,
+    "worktrees": [
+      "foundation",
+      "connectors",
+      "staff",
+      "commerce",
+      "business",
+      "experience"
+    ]
+  },
+  "authorization": {
+    "non_production": true,
+    "dependency_setup": true,
+    "tests_commits_ci": true,
+    "production_deployment": false,
+    "marketplace_writes": false,
+    "account_changes": false,
+    "purchases": false
+  },
+  "workstreams": {
+    "foundation": "tenant schema/RLS, current membership, exact approvals/revocation, usage+shared slots, persistent official auth, quote/webhook billing slices verified by fixtures",
+    "connectors": "official SDK offline probes, MCP HTTP schemas/limits, durable dispatch journal and same-transaction approval; genuine OAuth/provider gates open",
+    "staff": "bounded Mastra fixture, dynamic staff/memory/finding storage, Temporal schedules/start/restart and actual backend pipeline fixtures",
+    "commerce": "canonical entities, durable Telegram inbox/albums/group rights/dedup, safe pricing, bounded quarantine/group review; live intake/scanner/storage proof open",
+    "business": "source-backed CRM/marketing/support/office/read-only finance/industry workflows plus durable authenticated HTTP fixture flows",
+    "experience": "marketing, official auth/org onboarding and authenticated task UI; other destinations and admin/native surfaces incomplete"
+  },
+  "evidence": {
+    "preserved_spec_sha256": "006cf2b8245d6b3ebb75fa98ae783de33d467d15fe1d70b1e2adc1699a028398",
+    "actual_temporal_worker_restart": true,
+    "actual_mastra_offline_fixture": true,
+    "actual_postgres_wasm_rls": true,
+    "actual_better_auth_persisted_sessions": true,
+    "integrated_auth_db_temporal_fixture": "coordinator combined rerun passed",
+    "latest_combined_run": {
+      "command": "npm test",
+      "tests": 174,
+      "passed": 174,
+      "failed": 0,
+      "skipped": 0,
+      "log": "evidence/integrated-tests.log",
+      "scope_note": "W01 baseline only; not rerun or claimed for new Phase A code"
+    },
+    "clean_dependency_install": "npm ci --ignore-scripts --no-audit exit 0",
+    "scope_integrity": "npm run check passed; source specification hash and96/60/114 IDs unchanged",
+    "web_build": "passed; evidence/web-build.log",
+    "native_static_build": "passed; evidence/native-static-build.log; no native binary claim",
+    "cloud_http": {
+      "checks": 9,
+      "result": "passed",
+      "path": "Next proxy\u2192official Better Auth\u2192PostgreSQL\u2192task API",
+      "external_effects": 0,
+      "log": "evidence/cloud-http.log"
+    },
+    "audit": {
+      "high": 0,
+      "critical": 0,
+      "moderate": 5,
+      "unpatched_chain": "sprintf-js via Mastra CLI dependencies; recorded reachability exception, not fixed",
+      "log": "evidence/dependency-audit.json"
+    }
+  },
+  "open_blockers": [
+    "GitHub repository creation/push operation unavailable",
+    "Chromium downloads truncated; browser assertion runs blocked",
+    "Windows/Android native debug builds configured, not executed",
+    "External DEP gates unverified; no live seller/model/payment proof",
+    "Five moderate unpatched npm advisory chain findings; no high/critical in observed audit",
+    "Production DB roles, hosting, recovery/load/legal/device proofs pending"
+  ],
+  "next_tasks": [
+    "Implement remaining full module behaviors/ACs and114UX; registry/admin/team/context/central approval UI and business UI are incomplete",
+    "Wire development/runtime Temporal activities, source adapters and end-user approval service beyond test composition",
+    "Wire quarantine object storage and genuine scanner; verify ingress permissions and durable album activities end-to-end",
+    "Implement real OAuth MCP/client compatibility and permitted provider sandbox proof without live marketplace writes",
+    "Complete payment adapter sandbox/checkout/tax/refund/pricebook UX and operational economics evidence",
+    "Execute browser/visual/mobile/native build+device, restore/load/security/evaluation proof gates",
+    "Create/push private GitHub repository only when actual connected capability permits; CI currently configured but not remotely executed"
+  ],
+  "resume": [
+    "Read this checkpoint and git log before starting",
+    "Run npm ci --ignore-scripts, npm run check, npm test",
+    "Use isolated worktrees and preserve owned paths",
+    "All fixture evidence remains fixture-passed, never live-verified"
+  ],
+  "full_module_acceptance_pending": 96,
+  "execution_mode": "Session-bound cloud engineering; no unattended execution service or automatic resume configured",
+  "worker_state": "W02 source packages integrated; shared runtime composition still in progress",
+  "review": {
+    "kind": "fresh read-only agent review",
+    "verdict": "No important or critical exploitable findings in reviewed coordinator auth/origin/runtime/task replay scope",
+    "limits": "No production or full-scope readiness claim"
+  },
+  "phase_order": "Complete functional implementation first; targeted diagnostics only until full code freeze"
+}

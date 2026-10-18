@@ -1,0 +1,1 @@
+{"name":"@botsteam/native","private":true,"type":"module","scripts":{"build":"vite build","dev":"vite","tauri":"tauri"},"dependencies":{"react":"19.2.4","react-dom":"19.2.4"},"devDependencies":{"@tauri-apps/cli":"2.9.6","vite":"7.3.7"}}

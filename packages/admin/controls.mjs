@@ -1,0 +1,15 @@
+import {createHash,randomUUID} from 'node:crypto';
+const canonical=v=>Array.isArray(v)?v.map(canonical):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).filter(k=>k!=='evidence').sort().map(k=>[k,canonical(v[k])])):v;
+export const releaseDigest=release=>createHash('sha256').update(JSON.stringify(canonical(release))).digest('hex');
+/** Server-only verifier. Never expose record through customer or admin JSON endpoints. */
+export function createEvidenceRegistry({db,authenticateVerifier,now=()=>new Date()}){
+ if(!db?.query||typeof authenticateVerifier!=='function')throw Error('Trusted verifier required');
+ return {
+  async record({verifierCredential,kind,releaseId,release,proofDigest,passed,expiresAt}){const verifier=await authenticateVerifier(verifierCredential);if(!verifier?.id||verifier.trusted!==true)throw Error('Trusted verifier authentication required');if(!/^[a-f0-9]{64}$/.test(proofDigest)||!Number.isFinite(Date.parse(expiresAt))||Date.parse(expiresAt)<=now().getTime()||typeof passed!=='boolean')throw Error('Invalid evidence');const id=randomUUID();await db.query('INSERT INTO botsteam_admin.evidence(id,kind,release_id,release_digest,proof_digest,passed,verifier_id,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',[id,kind,releaseId,releaseDigest(release),proofDigest,passed,verifier.id,expiresAt]);return {id};},
+  async verify({kind,id,release,evidence,actor}){if(!Array.isArray(evidence)||!evidence.length)return false;for(const e of evidence){if(typeof e.id!=='string')return false;const r=(await db.query('SELECT * FROM botsteam_admin.evidence WHERE id=$1',[e.id])).rows[0];if(!r||!r.passed||r.kind!==kind||r.release_id!==id||r.release_digest!==releaseDigest(release)||r.verifier_id===actor.userId||new Date(r.expires_at)<=now())return false;}return true;}
+ };
+}
+/** Read on EVERY gateway/staff dispatch. Failure must propagate and deny dispatch. */
+export async function assertRuntimeAllowed(db,{organizationId,jobId}={}){const scopes=['global',...(organizationId?[`tenant:${organizationId}`]:[]),...(jobId?[`job:${jobId}`]:[])];const r=await db.query('SELECT scope FROM botsteam_admin.kill_switches WHERE contained=true AND scope=ANY($1::text[])',[scopes]);if(r.rows.length)throw Error('Runtime dispatch contained');return true;}
+/** Called inside handler transaction; only containment changes, never production deployment. */
+export function createRuntimeControls(){return async({id,action,admin,body,client})=>{if(!client?.query)return {applied:false,reason:'Transaction client required'};const scope=body.scope||`job:${id}`;if(!/^(global|tenant:[a-zA-Z0-9_-]+|job:[a-zA-Z0-9_-]+)$/.test(scope))return {applied:false,reason:'Invalid containment scope'};await client.query('INSERT INTO botsteam_admin.kill_switches(scope,contained,actor,reason) VALUES($1,$2,$3,$4) ON CONFLICT(scope) DO UPDATE SET contained=EXCLUDED.contained,actor=EXCLUDED.actor,reason=EXCLUDED.reason,revision=botsteam_admin.kill_switches.revision+1,updated_at=now()',[scope,action!=='resume',admin.userId,String(body.reason||action).slice(0,500)]);return {applied:true,scope,contained:action!=='resume'};};}

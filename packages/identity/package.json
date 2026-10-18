@@ -1,0 +1,1 @@
+{"name":"@botsteam/identity","version":"0.0.1","private":true,"type":"module","exports":"./index.mjs","scripts":{"test":"node --test *.test.mjs"},"dependencies":{"@electric-sql/pglite":"^0.5.10","better-auth":"^1.7.10","drizzle-orm":"^0.45.4","pg":"^8.23.1"}}

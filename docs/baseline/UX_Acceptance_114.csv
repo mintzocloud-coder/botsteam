@@ -1,0 +1,115 @@
+﻿id,section,acceptance_requirement,test_status
+UX-01,Chief AI 3A.3,Chief AI is default AI Staff landing experience,Required; not yet executed
+UX-02,Chief AI 3A.3,One Chief AI identity across organized conversation threads,Required; not yet executed
+UX-03,Chief AI 3A.3,Compact brief shows only meaningful sourced findings,Required; not yet executed
+UX-04,Chief AI 3A.3,"Conversation, tasks, approvals, reports link to same record",Required; not yet executed
+UX-05,Chief AI 3A.3,Structured messages show real plans/status/files/tables,Required; not yet executed
+UX-06,Chief AI 3A.3,Durable tasks continue independently of open chat,Required; not yet executed
+UX-07,Chief AI 3A.3,Exact scoped before-after approval review and execution,Required; not yet executed
+UX-08,Chief AI 3A.3,Insight source freshness and uncertainty explicit,Required; not yet executed
+UX-09,Chief AI 3A.3,Context inspector preserves conversation draft and state,Required; not yet executed
+UX-10,Chief AI 3A.3,Memory has scoped review/correction and safe provenance,Required; not yet executed
+UX-11,Chief AI 3A.3,Dynamic staff accessible without separate chatrooms,Required; not yet executed
+UX-12,Chief AI 3A.3,Telegram batch linked across Chief AI/Work/Approvals,Required; not yet executed
+UX-13,Chief AI 3A.3,Search and notifications respect org and permission,Required; not yet executed
+UX-14,Chief AI 3A.3,Responsive web/Windows/Android critical journeys,Required; not yet executed
+UX-15,Chief AI 3A.3,"No fabricated tasks, progress or external success",Required; not yet executed
+UX-16,Chief AI 3A.3,"Real visual, accessibility and usability tests required",Required; not yet executed
+MCP-UX01,Hosted MCP 3A.4,First-time seller guided setup,Required; not yet executed
+MCP-UX02,Hosted MCP 3A.4,Provider OAuth return preserves correct session/org,Required; not yet executed
+MCP-UX03,Hosted MCP 3A.4,Seller authorization distinct from real API verification,Required; not yet executed
+MCP-UX04,Hosted MCP 3A.4,Multi-marketplace seller/region and paid-slot mapping,Required; not yet executed
+MCP-UX05,Hosted MCP 3A.4,Multiple sellers never accidentally merge,Required; not yet executed
+MCP-UX06,Hosted MCP 3A.4,Separate external client grant and revocation,Required; not yet executed
+MCP-UX07,Hosted MCP 3A.4,Ready status needs real compatible client tool test,Required; not yet executed
+MCP-UX08,Hosted MCP 3A.4,Tool discovery limited to published effective rights,Required; not yet executed
+MCP-UX09,Hosted MCP 3A.4,Server-side approval for protected external writes,Required; not yet executed
+MCP-UX10,Hosted MCP 3A.4,Permission edits scoped client/account/capability,Required; not yet executed
+MCP-UX11,Hosted MCP 3A.4,Grant revocation blocks subsequent requests,Required; not yet executed
+MCP-UX12,Hosted MCP 3A.4,Seller reconnect verifies same identity,Required; not yet executed
+MCP-UX13,Hosted MCP 3A.4,"Usage allowance, weights and warnings accurate",Required; not yet executed
+MCP-UX14,Hosted MCP 3A.4,"Paid addon exact consent, entitlement and invoice",Required; not yet executed
+MCP-UX15,Hosted MCP 3A.4,Shared account connection with no double-slot charge,Required; not yet executed
+MCP-UX16,Hosted MCP 3A.4,Provider failure/recovery truthful and safe,Required; not yet executed
+MCP-UX17,Hosted MCP 3A.4,Mobile onboarding/account/revoke/billing usable,Required; not yet executed
+MCP-UX18,Hosted MCP 3A.4,Redacted diagnostic help and support routing,Required; not yet executed
+MCP-UX19,Hosted MCP 3A.4,Keyboard/focus/screen reader/touch semantics correct,Required; not yet executed
+MCP-UX20,Hosted MCP 3A.4,Visual/browser tests real workflows not mocked placeholders,Required; not yet executed
+LA-UX01,Listing Automation 3A.5,Telegram source setup verifies org/source permissions,Required; not yet executed
+LA-UX02,Listing Automation 3A.5,Inbox shows actual media/source/status,Required; not yet executed
+LA-UX03,Listing Automation 3A.5,AI product grouping flags ambiguity,Required; not yet executed
+LA-UX04,Listing Automation 3A.5,Customer can split/merge/move assigned images,Required; not yet executed
+LA-UX05,Listing Automation 3A.5,Single listing preserves confirmed sourced fields,Required; not yet executed
+LA-UX06,Listing Automation 3A.5,Bulk table selection and filtering works at high volume,Required; not yet executed
+LA-UX07,Listing Automation 3A.5,Canonical product/variation/supplier/listing separate,Required; not yet executed
+LA-UX08,Listing Automation 3A.5,Telegram repeated events never create duplicate jobs,Required; not yet executed
+LA-UX09,Listing Automation 3A.5,Existing seller SKU/listing detection before creation,Required; not yet executed
+LA-UX10,Listing Automation 3A.5,Possible semantic duplicates show evidence and resolution,Required; not yet executed
+LA-UX11,Listing Automation 3A.5,Legitimate variants/marketplaces not falsely blocked,Required; not yet executed
+LA-UX12,Listing Automation 3A.5,Marketplace SEO/category/required attributes validated,Required; not yet executed
+LA-UX13,Listing Automation 3A.5,Price proposals rely on confirmed costs/policy,Required; not yet executed
+LA-UX14,Listing Automation 3A.5,Bulk edit avoids overwriting conflicting sourced attributes,Required; not yet executed
+LA-UX15,Listing Automation 3A.5,Central immutable batch approval controls external writes,Required; not yet executed
+LA-UX16,Listing Automation 3A.5,Full Autopilot opt-in with explicit bounded policy,Required; not yet executed
+LA-UX17,Listing Automation 3A.5,Submitted processing verified live/rejected all distinct,Required; not yet executed
+LA-UX18,Listing Automation 3A.5,Partial failure and retry do not duplicate consequential writes,Required; not yet executed
+LA-UX19,Listing Automation 3A.5,Telegram and Chief AI reference one batch state,Required; not yet executed
+LA-UX20,Listing Automation 3A.5,History/provenance and provider receipts accessible,Required; not yet executed
+LA-UX21,Listing Automation 3A.5,Mobile single/bulk review and approval safe,Required; not yet executed
+LA-UX22,Listing Automation 3A.5,Tenant/seller/marketplace isolation and rights tested,Required; not yet executed
+LA-UX23,Listing Automation 3A.5,Usage/limits/extra costs explicitly disclosed,Required; not yet executed
+LA-UX24,Listing Automation 3A.5,"Actual visual, accessibility and operational E2E QA",Required; not yet executed
+SA-UX01,Super Admin 3A.6,Exactly eight primary Admin sections and role nav,Required; not yet executed
+SA-UX02,Super Admin 3A.6,Distinct privileged login/MFA and environment awareness,Required; not yet executed
+SA-UX03,Super Admin 3A.6,Admin search fully scoped to role and purpose,Required; not yet executed
+SA-UX04,Super Admin 3A.6,List filter/sort/scroll preserved to detail and back,Required; not yet executed
+SA-UX05,Super Admin 3A.6,Record shows identity/status/dependency/activity/audit,Required; not yet executed
+SA-UX06,Super Admin 3A.6,Provider setup verifies credentials and capabilities,Required; not yet executed
+SA-UX07,Super Admin 3A.6,Discovered model not published without tests/review,Required; not yet executed
+SA-UX08,Super Admin 3A.6,Model route impact/cost/data boundaries explicit,Required; not yet executed
+SA-UX09,Super Admin 3A.6,MCP registration protocol/auth/security tests required,Required; not yet executed
+SA-UX10,Super Admin 3A.6,Untrusted discovered server tools cannot auto-publish,Required; not yet executed
+SA-UX11,Super Admin 3A.6,Tool classification enforces read/write/sensitive restrictions,Required; not yet executed
+SA-UX12,Super Admin 3A.6,Skill/template register evaluate version/rollback,Required; not yet executed
+SA-UX13,Super Admin 3A.6,Dynamic staffing ceilings and history preserved,Required; not yet executed
+SA-UX14,Super Admin 3A.6,Plan Builder versions prices/allowances/contracts,Required; not yet executed
+SA-UX15,Super Admin 3A.6,Billing follows verified processor ledger not manual fake paid,Required; not yet executed
+SA-UX16,Super Admin 3A.6,Entitlement Explorer traces actual allowed/denied policy,Required; not yet executed
+SA-UX17,Super Admin 3A.6,Measured versus estimated/shared costs separated,Required; not yet executed
+SA-UX18,Super Admin 3A.6,Workflow task detail shows actual states/checkpoints/sources,Required; not yet executed
+SA-UX19,Super Admin 3A.6,"Manual recovery idempotent, unknown writes reconciled",Required; not yet executed
+SA-UX20,Super Admin 3A.6,Admin permission enforcement server-side incl API,Required; not yet executed
+SA-UX21,Super Admin 3A.6,High-risk production changes use appropriate independent review,Required; not yet executed
+SA-UX22,Super Admin 3A.6,Customer support purpose-scoped audited access,Required; not yet executed
+SA-UX23,Super Admin 3A.6,Secrets never surfaced through routine UI/logging,Required; not yet executed
+SA-UX24,Super Admin 3A.6,Policy simulator performs no external action,Required; not yet executed
+SA-UX25,Super Admin 3A.6,Scoped kill switch blocks future work and reports in-flight,Required; not yet executed
+SA-UX26,Super Admin 3A.6,Incident traces telemetry/customer impact/recovery,Required; not yet executed
+SA-UX27,Super Admin 3A.6,Incident resolution verified and communicated accurately,Required; not yet executed
+SA-UX28,Super Admin 3A.6,Mobile triage with authentication and least privilege,Required; not yet executed
+SA-UX29,Super Admin 3A.6,Accessibility/status/error recovery design QA,Required; not yet executed
+SA-UX30,Super Admin 3A.6,Real browser/admin E2E tests before acceptance,Required; not yet executed
+GUX01,Global 3A.7,Contextual customer and 8-section admin nav consistency,Required; not yet executed
+GUX02,Global 3A.7,Organization switch tenant isolation across UI and data,Required; not yet executed
+GUX03,Global 3A.7,Product switch obeys entitlements,Required; not yet executed
+GUX04,Global 3A.7,Deep links open exact authorized record,Required; not yet executed
+GUX05,Global 3A.7,Permission-safe search index/result snippet and counts,Required; not yet executed
+GUX06,Global 3A.7,Notifications dedup and use authoritative records,Required; not yet executed
+GUX07,Global 3A.7,MCP-only customer reaches write approval,Required; not yet executed
+GUX08,Global 3A.7,Customer and Admin approvals separate authorization domains,Required; not yet executed
+GUX09,Global 3A.7,Universal status language maps precise domain states,Required; not yet executed
+GUX10,Global 3A.7,External operations never falsely successful,Required; not yet executed
+GUX11,Global 3A.7,Empty/loading/stale/offline/error/partial state contracts,Required; not yet executed
+GUX12,Global 3A.7,Material changes show backend/provider verified result,Required; not yet executed
+GUX13,Global 3A.7,Unsaved form/draft state protected,Required; not yet executed
+GUX14,Global 3A.7,Concurrent edit/version conflicts handled safely,Required; not yet executed
+GUX15,Global 3A.7,Desktop/tablet/mobile responsive navigation coherent,Required; not yet executed
+GUX16,Global 3A.7,Listing workspace no duplicate mobile bottom bar,Required; not yet executed
+GUX17,Global 3A.7,Cross-device tasks/approvals consistently server-backed,Required; not yet executed
+GUX18,Global 3A.7,Accessible keyboard/focus/screen reader/contrast/motion,Required; not yet executed
+GUX19,Global 3A.7,Market-specific language/currency/timezone semantics,Required; not yet executed
+GUX20,Global 3A.7,Shared billing and account connections not duplicated,Required; not yet executed
+GUX21,Global 3A.7,Support data access purpose-scoped,Required; not yet executed
+GUX22,Global 3A.7,Admin production changes environment/impact explicit,Required; not yet executed
+GUX23,Global 3A.7,Task/incident/approval/provider result traceable,Required; not yet executed
+GUX24,Global 3A.7,Real devices/browser and accessibility testing required,Required; not yet executed

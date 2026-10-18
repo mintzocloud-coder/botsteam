@@ -1,0 +1,9 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> check
+> node scripts/check-scope.mjs
+
+Module_Register_96.csv: 96 unique IDs preserved
+Master_E2E_Scenarios_60.csv: 60 unique IDs preserved
+UX_Acceptance_114.csv: 114 unique IDs preserved
+Authoritative specification SHA256 and DEP-01–DEP-10 preserved

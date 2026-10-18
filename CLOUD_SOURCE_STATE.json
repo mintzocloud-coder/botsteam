@@ -1,0 +1,21 @@
+{
+  "local_integration_head": "5a04f14af575d3e4d5102f8584ac0a4e69b4644f",
+  "source_snapshot": "GitHub API sync; original local graph preserved in engineering-history.bundle",
+  "full_product_complete": false,
+  "phase": "A implementation in progress",
+  "branches": [
+    "engineering/business a9369a619e307e49a5497a305be4a0b34859eca3",
+    "engineering/commerce 7ddc66aa5ba56cefc65caf574ade01d747285f81",
+    "engineering/connectors 9ff2c63030bef3d45ade48574e49e9dcf7337116",
+    "engineering/experience 7541332f635bc1dd70907d0d8650ddd9eae8960f",
+    "engineering/foundation 5eea3b85fe0edd949930629e4af0fb2d2917d5f9",
+    "engineering/integration 5a04f14af575d3e4d5102f8584ac0a4e69b4644f",
+    "engineering/staff 4390b2521d16ff9f7192078d7b88791be352dc84",
+    "w02/admin ee8cf7d47b67b2917fff8da3c36a7f567df245ee",
+    "w02/commerce 3b43bdb2968c80be2a13e753a7d74a7efb9ab82c",
+    "w02/experience 52bb06174afc5041396a90f72c857afe43f8767e",
+    "w02/integrations e3ac56dfa15f07da8e01db464347ed978b14d682",
+    "w02/platform 84e294c3b508de6c3cebbb2c5753029f4b8d6711",
+    "w02/staff 151c07b2a835fb09bf0f53e9ecafed64c2819c67"
+  ]
+}

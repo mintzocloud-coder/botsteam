@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {prices,quote,rights} from './index.mjs';
+test('immutable explicit currencies never silently convert or combine',()=>{assert.equal(prices['mcp-monthly-v1'].amount,900);assert.deepEqual(quote(['mcp-monthly-v1','staff-business-v1']),[{currency:'USD',amount:900},{currency:'INR',amount:499900}]);assert.throws(()=>quote(['invented']));assert.ok(Object.isFrozen(prices['staff-business-v1']));});
+test('products independent and grace read only',()=>{assert.deepEqual(rights([{product:'hosted-mcp',state:'active'},{product:'ai-staff',state:'suspended'}]),['hosted-mcp']);assert.deepEqual(rights([{product:'ai-staff',state:'grace'}]),[]);});

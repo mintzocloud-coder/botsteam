@@ -1,0 +1,3 @@
+import test from'node:test';import assert from'node:assert/strict';import{POST}from'../app/api/organizations/route.js';
+const req=(body,origin='https://web.test')=>new Request('https://web.test/api/organizations',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify(body)});
+test('organization setup rejects cross-origin and invalid timezone before backend',async()=>{assert.equal((await POST(req({name:'Business',timezone:'UTC'},'https://attacker.test'))).status,403);assert.equal((await POST(req({name:'Business',timezone:'Not/A-Timezone'}))).status,422);assert.equal((await POST(req({name:'',timezone:'UTC'}))).status,422)});

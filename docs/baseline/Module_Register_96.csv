@@ -1,0 +1,97 @@
+﻿id,workstream,name,requirement,approval,implementation,verification
+A01,Customer Foundation,Marketing Website,"Product-led site, two offerings, nine-section home, honest capabilities and conversion.",Frozen scope v1.0,Not started,Not tested
+A02,Customer Foundation,Product Education,"Guides, how-it-works, security, integrations, availability, FAQ and release information.",Frozen scope v1.0,Not started,Not tested
+A03,Customer Foundation,Authentication,"Secure signup, login, recovery and user sessions.",Frozen scope v1.0,Not started,Not tested
+A04,Customer Foundation,Organizations,"Separate organizations, business identity, tenant switch and lifecycle.",Frozen scope v1.0,Not started,Not tested
+A05,Customer Foundation,Team Management,"Memberships, invitations, roles and delegated approval authority.",Frozen scope v1.0,Not started,Not tested
+A06,Customer Foundation,Hybrid Onboarding,MCP guided setup and AI Staff conversational business onboarding.,Frozen scope v1.0,Not started,Not tested
+A07,Customer Foundation,Business Context,"Goals, operating profile, provenance-aware user-confirmed facts.",Frozen scope v1.0,Not started,Not tested
+A08,Customer Foundation,First-Value Activation,Real read-only integration tests or source-backed initial business finding.,Frozen scope v1.0,Not started,Not tested
+A09,Customer Foundation,Customer Support,"Help center, cases, authorized scoped support and troubleshooting.",Frozen scope v1.0,Not started,Not tested
+B01,Hosted MCP,Integration Catalog,Only admin-published provider integrations with verified capabilities/region availability.,Frozen scope v1.0,Not started,Not tested
+B02,Hosted MCP,Provider Authorization,Separate marketplace OAuth/consent from MCP client grants.,Frozen scope v1.0,Not started,Not tested
+B03,Hosted MCP,Multi-Account Management,"Multiple seller identities/marketplaces, protected uniqueness, slots and reconnection.",Frozen scope v1.0,Not started,Not tested
+B04,Hosted MCP,Remote MCP Gateway,Protocol-compatible authenticated customer-facing remote MCP endpoints.,Frozen scope v1.0,Not started,Not tested
+B05,Hosted MCP,External AI Clients,"Client setup/discovery, client identity, testing and revocable grants.",Frozen scope v1.0,Not started,Not tested
+B06,Hosted MCP,MCP Tool Registry,Versioned tools/schemas/risk classes published by platform admins.,Frozen scope v1.0,Not started,Not tested
+B07,Hosted MCP,Tool Execution,"Server-side invocation, account binding, idempotency, result normalization.",Frozen scope v1.0,Not started,Not tested
+B08,Hosted MCP,Permissions & Approvals,Effective permissions and exact consequential write approval/bounded autonomy.,Frozen scope v1.0,Not started,Not tested
+B09,Hosted MCP,Connection Lifecycle,"Authorization, verification, expiry, reconnect, revocation and health.",Frozen scope v1.0,Not started,Not tested
+B10,Hosted MCP,Reliability & Metering,"Retries, quotas, usage ledger, rate limits, reconciliation and incident signals.",Frozen scope v1.0,Not started,Not tested
+B11,Hosted MCP,Connector Releases,"Test, stage, publish, deprecate and revoke connector versions.",Frozen scope v1.0,Not started,Not tested
+C01,Chief AI and Workforce,Chief AI Conversation,"One primary AI identity, multi-thread history and structured interactions.",Frozen scope v1.0,Not started,Not tested
+C02,Chief AI and Workforce,Business Understanding,"Business goals, authorized data, source freshness and clarifying questions.",Frozen scope v1.0,Not started,Not tested
+C03,Chief AI and Workforce,Memory Engine,"Scoped, consent-aware, provenance/versioned memory with correction and deletion.",Frozen scope v1.0,Not started,Not tested
+C04,Chief AI and Workforce,Dynamic Staffing,Chief AI creates/reuses/retires specialists under approved limits.,Frozen scope v1.0,Not started,Not tested
+C05,Chief AI and Workforce,Agent Templates,Versioned admin-governed specialist definitions.,Frozen scope v1.0,Not started,Not tested
+C06,Chief AI and Workforce,Skills Engine,Approved skills with typed contracts and permission-safe execution.,Frozen scope v1.0,Not started,Not tested
+C07,Chief AI and Workforce,Model Routing,"Official provider SDK routing, quality/cost/data restrictions and fallback.",Frozen scope v1.0,Not started,Not tested
+C08,Chief AI and Workforce,Task Planning,"Typed plans, dependencies, budgets, validation and escalation.",Frozen scope v1.0,Not started,Not tested
+C09,Chief AI and Workforce,Multi-Agent Collaboration,Bounded delegation with supervisor visibility and accountability.,Frozen scope v1.0,Not started,Not tested
+C10,Chief AI and Workforce,Proactive Intelligence,"Data-derived signals, ranked opportunities, recommendations, outcome loops.",Frozen scope v1.0,Not started,Not tested
+C11,Chief AI and Workforce,Events & Scheduling,"Event triggers, durable routines, quiet hours, timezone handling.",Frozen scope v1.0,Not started,Not tested
+C12,Chief AI and Workforce,Approval Management,"Immutable action intents, precise scope, authority and expiry.",Frozen scope v1.0,Not started,Not tested
+C13,Chief AI and Workforce,Durable Execution,"Persisted workflows, idempotent operations, recovery and evidence.",Frozen scope v1.0,Not started,Not tested
+C14,Chief AI and Workforce,Quality Evaluation,"Offline/online evaluations, safety and regression checks.",Frozen scope v1.0,Not started,Not tested
+C15,Chief AI and Workforce,Outcome Learning,"Verified outcome feedback, no unsafe self-rewrite/policy escalation.",Frozen scope v1.0,Not started,Not tested
+C16,Chief AI and Workforce,Multimodal Intelligence,"Images/docs/voice intake, source provenance and controlled media processing.",Frozen scope v1.0,Not started,Not tested
+D01,Business Capability Packs,Ecommerce Catalog,"Normalized product/listing data, source identities and marketplace relations.",Frozen scope v1.0,Not started,Not tested
+D02,Business Capability Packs,Product Listing & SEO,"Marketplace-aware titles, bullets, descriptions, attributes and source-backed claims.",Frozen scope v1.0,Not started,Not tested
+D03,Business Capability Packs,Variations & Bulk Operations,"Parent/child variants, batch edits and safe validation.",Frozen scope v1.0,Not started,Not tested
+D04,Business Capability Packs,Inventory Intelligence,"Stock, age, stockouts, excess, freshness and evidence-backed recommendations.",Frozen scope v1.0,Not started,Not tested
+D05,Business Capability Packs,Orders/Fulfillment/Returns,"Supported order and return exceptions, fulfillment monitoring and data privacy.",Frozen scope v1.0,Not started,Not tested
+D06,Business Capability Packs,Pricing Intelligence,"Cost/fees/margins, proposals, policy limits, no fabricated inputs.",Frozen scope v1.0,Not started,Not tested
+D07,Business Capability Packs,Advertising Intelligence,"Amazon Ads separate permissions, reports, analysis and controlled changes.",Frozen scope v1.0,Not started,Not tested
+D08,Business Capability Packs,Settlements & Profitability,"Reconciliation, marketplace fees and measured/estimated profit views.",Frozen scope v1.0,Not started,Not tested
+D09,Business Capability Packs,Cross-Channel Operations,"Authorized marketplace/store comparison, normalized data and separate scopes.",Frozen scope v1.0,Not started,Not tested
+D10,Business Capability Packs,Sales & CRM,"Customer-facing business leads, pipelines and scoped approved tools.",Frozen scope v1.0,Not started,Not tested
+D11,Business Capability Packs,Marketing,Campaign/research/content planning with supported delivery interfaces.,Frozen scope v1.0,Not started,Not tested
+D12,Business Capability Packs,Customer Support,"Business support cases, responses and controlled communication.",Frozen scope v1.0,Not started,Not tested
+D13,Business Capability Packs,Office & Productivity,Approved calendar/email/docs productivity flows where integrations exist.,Frozen scope v1.0,Not started,Not tested
+D14,Business Capability Packs,Finance Analysis,Read-only financial interpretation; payment/transfer writes blocked by default.,Frozen scope v1.0,Not started,Not tested
+D15,Business Capability Packs,Industry Templates,"Wholesale, manufacturing, agencies and service business configurations.",Frozen scope v1.0,Not started,Not tested
+D16,Business Capability Packs,AI Catalog-to-Marketplace Listing Automation,Telegram/other sources to safe single/bulk publish with 3-layer dedup/verification.,Frozen scope v1.0,Not started,Not tested
+E01,Customer Experience,Chief AI Workspace,Conversation-first home with compact proactive brief.,Frozen scope v1.0,Not started,Not tested
+E02,Customer Experience,Proactive Briefs,"Needs attention, opportunities, completed verified work and preferences.",Frozen scope v1.0,Not started,Not tested
+E03,Customer Experience,Work Center,"Active, scheduled, blocked/history tasks with controls and evidence.",Frozen scope v1.0,Not started,Not tested
+E04,Customer Experience,Approval Inbox,Exact proposed changes and authorized approve/reject/revise records.,Frozen scope v1.0,Not started,Not tested
+E05,Customer Experience,Insights & Reports,"Source/date/currency backed evidence, findings and outcomes.",Frozen scope v1.0,Not started,Not tested
+E06,Customer Experience,Connections,"Linked marketplace and approved business systems, health and consent.",Frozen scope v1.0,Not started,Not tested
+E07,Customer Experience,AI Staff Management,Dynamic specialist capacity/roles/performance without fixed team chatrooms.,Frozen scope v1.0,Not started,Not tested
+E08,Customer Experience,Account & Settings,"Identity, organization, preferences, data controls and shared billing.",Frozen scope v1.0,Not started,Not tested
+E09,Customer Experience,Activity & Search,"Permission-scoped search, activity, notifications and deep links.",Frozen scope v1.0,Not started,Not tested
+E10,Customer Experience,Listing Automation Workspace,"Six destinations: Inbox, Review, Batches, Catalog, Publishing, Automation.",Frozen scope v1.0,Not started,Not tested
+F01,Commercial and Billing,Product Plans,Versioned separate MCP and AI Staff plans plus permitted addons.,Frozen scope v1.0,Not started,Not tested
+F02,Commercial and Billing,Subscription Lifecycle,"Buy, renew, cancel, grace, suspended, resume and migrations.",Frozen scope v1.0,Not started,Not tested
+F03,Commercial and Billing,Entitlements,"Server-enforced product grants, account slots, capacity and permissions.",Frozen scope v1.0,Not started,Not tested
+F04,Commercial and Billing,Add-ons,Explicit paid marketplace slots and future approved prepaid capacity.,Frozen scope v1.0,Not started,Not tested
+F05,Commercial and Billing,Payment & Invoicing,"Verified processor events, pricing/region/tax disclosure and invoice record.",Frozen scope v1.0,Not started,Not tested
+F06,Commercial and Billing,Usage Accounting,"Atomic metering, quotas, weights, reconciliation and no double charging.",Frozen scope v1.0,Not started,Not tested
+F07,Commercial and Billing,Billing Integrity,"Idempotent webhooks, refunds, entitlement matching and change audit.",Frozen scope v1.0,Not started,Not tested
+F08,Commercial and Billing,Profitability,Measured vs estimated and allocated unit economics by product/workload.,Frozen scope v1.0,Not started,Not tested
+G01,Unified Super Admin,Customers,"Organizations, support, authorized access and tenant diagnostics.",Frozen scope v1.0,Not started,Not tested
+G02,Unified Super Admin,AI Providers & Models,"Provider registration, model discovery, evaluations, routing and budgets.",Frozen scope v1.0,Not started,Not tested
+G03,Unified Super Admin,MCP Servers & Tool Registry,"Server/tool registration, security tests, catalog publication and rollout.",Frozen scope v1.0,Not started,Not tested
+G04,Unified Super Admin,AI Staff & Skills Governance,"Agent templates, skills, evaluation, capacity and safe releases.",Frozen scope v1.0,Not started,Not tested
+G05,Unified Super Admin,Subscriptions & Billing,"Plans, subscriptions, payments, entitlements and profitability.",Frozen scope v1.0,Not started,Not tested
+G06,Unified Super Admin,Operations,"Workflow/task traces, queues, scheduler, quota and safe recovery.",Frozen scope v1.0,Not started,Not tested
+G07,Unified Super Admin,Security & Audit,"Roles, policies, simulator, secrets references, access audits, kill switches.",Frozen scope v1.0,Not started,Not tested
+G08,Unified Super Admin,Incidents & Recovery,"Severity, service/customer impact, containment, communication, postmortem.",Frozen scope v1.0,Not started,Not tested
+H01,"Platform Security, Data and Reliability",Multi-Tenant Isolation,"Tenant binding across API, storage, memory, embeddings, jobs and logging.",Frozen scope v1.0,Not started,Not tested
+H02,"Platform Security, Data and Reliability",Authentication & RBAC,"Customer/admin identities, roles, MFA and access boundaries.",Frozen scope v1.0,Not started,Not tested
+H03,"Platform Security, Data and Reliability",Central Policy Gateway,"Server-side effective permissions, approvals, limits and fail-closed behavior.",Frozen scope v1.0,Not started,Not tested
+H04,"Platform Security, Data and Reliability",Secrets Infrastructure,Credentials stored in vault; no raw keys in prompts/frontend/logs.,Frozen scope v1.0,Not started,Not tested
+H05,"Platform Security, Data and Reliability",Data Governance,"Consent, retention, export/deletion, jurisdiction and audit.",Frozen scope v1.0,Not started,Not tested
+H06,"Platform Security, Data and Reliability",File & Media Security,"Untrusted file scanning, permissions, media provenance, prompt-injection defense.",Frozen scope v1.0,Not started,Not tested
+H07,"Platform Security, Data and Reliability",Durable Infrastructure,"Workflow workers, event dedup, checkpoint/recovery, queue guarantees.",Frozen scope v1.0,Not started,Not tested
+H08,"Platform Security, Data and Reliability",Observability,"Metrics, traces, evidence, provider errors and cost telemetry.",Frozen scope v1.0,Not started,Not tested
+H09,"Platform Security, Data and Reliability",Business Data Integrity,"Freshness, lineage, canonical catalog, concurrency and reconciliation.",Frozen scope v1.0,Not started,Not tested
+H10,"Platform Security, Data and Reliability",Disaster Recovery,"Backups, tested restore, incident and continuity runbooks.",Frozen scope v1.0,Not started,Not tested
+H11,"Platform Security, Data and Reliability",Release Engineering,"CI gates, staged publication, canary/rollback and versioning.",Frozen scope v1.0,Not started,Not tested
+H12,"Platform Security, Data and Reliability",Quality & Accessibility,"Functional/security/eval/device/visual QA, WCAG 2.2 AA web target.",Frozen scope v1.0,Not started,Not tested
+I01,Channels and Apps,Responsive Web,"Customer, website and admin responsive experience.",Frozen scope v1.0,Not started,Not tested
+I02,Channels and Apps,Windows App,Desktop app strategy with appropriate notifications/context and permissions.,Frozen scope v1.0,Not started,Not tested
+I03,Channels and Apps,Android App,"Mobile-first Chief AI, approvals, voice, notifications and listing review.",Frozen scope v1.0,Not started,Not tested
+I04,Channels and Apps,Messaging Channels,Eligible WhatsApp Business/Telegram conversations and media intake.,Frozen scope v1.0,Not started,Not tested
+I05,Channels and Apps,Live Voice,"Real-time voice with captions, interruptions, guarded actions and fallback.",Frozen scope v1.0,Not started,Not tested
+I06,Channels and Apps,Telegram Supplier Catalog Intake,"Authorized bot/forwards/groups/albums, supplier mapping and verified source events.",Frozen scope v1.0,Not started,Not tested

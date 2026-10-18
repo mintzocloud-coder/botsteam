@@ -1,0 +1,333 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> test
+> node --test --test-concurrency=2
+
+✔ auth proxy permits only official selected operations and same origin (5.649466ms)
+✔ disconnected auth never invents a session (1.379687ms)
+✔ auth bounds body and refuses malformed JSON (1.581351ms)
+✔ auth forwards exact cookie allowlist, hides response token, scopes issued cookie (1.804787ms)
+✔ upstream redirects and failure are denied without Location propagation (1.256111ms)
+✔ session inspection never exposes nested session token to browser JavaScript (0.700164ms)
+✔ configured public origin handles Next internal URL without trusting forwarded hosts (0.789389ms)
+✔ configuration disallows arbitrary paths and insecure external origins (0.931783ms)
+✔ session forwards only configured auth cookie and validated org (5.00437ms)
+✔ missing session and disconnected backend fail closed (0.805513ms)
+✔ backend denial preserves status and never exposes unrelated cookies (0.782919ms)
+✔ invalid upstream payload and network failure never confirm work (1.110141ms)
+✔ invalid organization fails before backend request (0.526702ms)
+✔ production optimized build requires explicit nonproduction marker for loopback HTTP (0.189665ms)
+✔ default cookie names match isolated BotsTeam customer identity (0.142124ms)
+✔ fixture accepts a valid goal but never claims execution (5.095882ms)
+✔ empty and oversized requests reject (1.493133ms)
+✔ malformed request rejects safely (0.666303ms)
+✔ organization setup rejects cross-origin and invalid timezone before backend (22.027915ms)
+✔ work rejects cross-origin requests before authorization (4.362198ms)
+✔ work rejects empty and malformed payloads (2.150528ms)
+✔ valid objective without stable identifiers fails closed (0.740014ms)
+✔ delegation denies escalation, missing provenance and excessive fanout (1.278385ms)
+✔ memory applies tenant ACL expiry and deletion before retrieval (0.872113ms)
+✔ brief refuses fabricated or expired opportunities and distinguishes estimate (0.28541ms)
+✔ bounded analysis checkpoints exhausted budgets without calling model (0.284038ms)
+✔ malformed numeric bounds fail closed (0.641426ms)
+✔ persisted staff reuses approved version, retires without orphaning running work (2590.30282ms)
+✔ governance rejects unpublished templates, scope escalation and invalid budgets (1242.458046ms)
+✔ source finding deduplicates persistently, snooze does not change routine and privacy filters before output (1236.321547ms)
+✔ findings reject stale/missing evidence, foreign scope and realized-impact claims (1366.441378ms)
+✔ non-owner PostgreSQL role enforces tenant boundaries on persisted staff (1329.447551ms)
+✔ aggregate active staff budgets cannot exceed tenant allowance (1304.192795ms)
+✔ official Mastra Agent executes local fixture model without provider network (89.744653ms)
+✔ immutable explicit currencies never silently convert or combine (2.592823ms)
+✔ products independent and grace read only (0.267893ms)
+✔ immutable DB prices, exact signed quotes and verified receipt activation fail closed (2153.350151ms)
+✔ verified fixture webhook persists paid rights, rejects signature/replays/stale/currency and schedules downgrade (1788.004272ms)
+✔ CRM imports, deduplicates exact email, holds ambiguity and separates outreach (3.688904ms)
+✔ marketing retains provenance and requires explicit recipient consent (0.47807ms)
+✔ support maps exact order/customer, redacts and escalates refund and missing facts (0.460633ms)
+✔ office detects conflicts, ambiguous participants and stale document revisions (11.741007ms)
+✔ finance uses integer minor units, shows missing costs, duplicate refs and currency separation (0.543087ms)
+✔ all four industry workflows compute source-backed outcomes and next action (0.884862ms)
+✔ tenant isolation, immutable drafts and unauthorized source fail closed (0.343938ms)
+✔ checkpoint restores exact draft/evidence, rejects cross-tenant state (0.998543ms)
+✔ provenance, timezone and incompatible quote currencies reject invalid analysis (0.406892ms)
+✔ adversarial snapshot checksum/audit source and nested support PII are rejected or redacted (0.613945ms)
+✔ HTTP CRM accepts bounded quoted CSV with server-authorized source and ignores body authority (9.740456ms)
+✔ HTTP auth, scope and source grants fail closed (1.304444ms)
+✔ HTTP oversized stream, invalid CSV and deep JSON are rejected before domain changes (1.669664ms)
+✔ HTTP safe export is tenant scoped and outbound routes do not exist (1.167428ms)
+✔ HTTP source content binding rejects forged facts and origin denies CSRF (0.63115ms)
+✔ HTTP blocks actual chunked oversized stream without trusting content-length (0.884141ms)
+✔ HTTP lead stage follow-up remains a governed draft and invalid CSV rows are atomic (1.789945ms)
+✔ Postgres persistence, optimistic concurrency and held outbox are atomic and tenant isolated (1816.42465ms)
+✔ untrusted actor fields never set audit actor and export is scoped (1196.071709ms)
+✔ invalid source and unsafe payload fail without outbox or record mutations (1300.537875ms)
+✔ restore is tenant checked, atomic, preserves source evidence and uses current authenticated actor (1362.521376ms)
+✔ pg pool interface rolls back transaction errors and releases pinned client (1.561061ms)
+✔ actual HTTP draft persists PostgreSQL state and survives service restart; tenant cannot export it (1691.174613ms)
+✔ CRM import then restarted stage draft persist source/revision and exact follow-up (1305.292124ms)
+✔ concurrent HTTP writers return one conflict instead of overwriting durable drafts (1296.282148ms)
+✔ durable service rejects repository principal mismatch and bounded snapshot failure never saves (1202.385009ms)
+✔ loopback fetch crosses real HTTP transport into durable service and restored export (1296.368268ms)
+✔ SQL albums survive database restart, finalize quiet/max windows, late media invalidates approvals; observed group/channel rights gate intake (2657.087946ms)
+✔ canonical product, variant, offers and marketplace listing remain distinct scoped identities (1.694131ms)
+✔ catalog clones returned facts and rejects stale revisions and duplicate variants (0.320974ms)
+✔ variant identity ignores attribute order/case but rejects duplicate children and invalid theme (1.654641ms)
+✔ required facts reject inferred confidence, whitespace and untraceable confirmation (0.743479ms)
+✔ regeneration only selected unconfirmed fields changes (0.221544ms)
+✔ intake tenant binding, exact replay and forward-content replay create only one candidate job (0.50516ms)
+✔ album quiet period and late arrivals produce revision/review, never silently mutate approved source (0.194473ms)
+✔ album maximum deadline finalizes even with continuous media (0.589297ms)
+✔ reservation races choose one logical intent; same intent replay is idempotent and targets isolate (0.553253ms)
+✔ batch reservations are all-or-nothing and cannot evade collisions (0.216246ms)
+✔ semantic match always reviewable; existing target protects updates even for new variant claims (0.193101ms)
+✔ exact selections reject source changes and payload tampering; unknown states remain unknown (1.497966ms)
+✔ pricing requires confirmed costs, bounded positive denominator and no promised real profit (0.306632ms)
+✔ CSV neutralizes formula prefixes including whitespace and control characters (0.289826ms)
+✔ pg pool adapter pins connection and releases on commit/failure without interleaving (2.559944ms)
+✔ failed rollback discards broken pg connection while preserving original error (0.509387ms)
+✔ submission or undocumented provider status never implies a live listing (1.369952ms)
+✔ live verification requires target-specific observed provider readback (0.273722ms)
+✔ manifests reject duplicate row IDs and oversized shards (0.744731ms)
+✔ money uses exact integer minor units and rejects fractional input (0.229986ms)
+✔ actual decoders reject disguised executables, malformed media, active PDFs and bounded CSV (451.125862ms)
+✔ persisted quarantine stays held without fresh matching AV proof and rejects malicious bytes (1678.534846ms)
+✔ grouping confirmation binds source revisions and invalidates on change (1355.702068ms)
+✔ older scanner completion cannot overwrite newer held inspection; RLS scopes persisted assets (1292.008871ms)
+✔ oversized decoded pixel and file dimensions fail before AV (409.731235ms)
+✔ held asset survives actual database close and reopen (1711.658749ms)
+✔ SQL unique target keys resolve parallel intents and preserve tenant boundaries (1603.840342ms)
+✔ SQL source revisions invalidate only referencing pending approvals and enforce stale writes (1302.394844ms)
+✔ SQL inbox refuses duplicate update revisions and cross-tenant source bindings (1258.479423ms)
+✔ SQL RLS fails closed without tenant and isolates non-superuser reads/writes (1313.870863ms)
+✔ nonce requires authenticated permission; expires, binds observed private identity and is one-use (1622.427567ms)
+✔ loopback webhook ACK follows durable SQL commit, duplicates no jobs, edits create revisions (1526.049463ms)
+✔ failed durable commit never gets success ACK (10.130916ms)
+✔ Bot API is injected, fixed-origin/no redirects, oversize/path rejection and quarantine output (3.675274ms)
+✔ fixture marketplace never advertises live verification; submission is not live (0.828027ms)
+✔ capability proof is scoped to operation country and product type (0.235094ms)
+✔ provider routing enforces tenant approved model region and budget (0.635357ms)
+✔ official OpenAI SDK formats Responses request through injected offline transport (11.499634ms)
+✔ official Anthropic SDK request and usage normalized offline (4.845055ms)
+✔ fixture SDK factories forbid missing transport and undeclared models/roles (0.844271ms)
+✔ commands require revision and idempotency for edits (5.231176ms)
+✔ money never accepts floats, unsafe numbers or absent currency (0.899385ms)
+✔ tenant is derived from authenticated session with explicit membership (1.509182ms)
+✔ event schema rejects incompatible major and secrets in error responses (1.73313ms)
+✔ tenant scope uses transaction-local parameter and rollback on failure (1.568712ms)
+✔ tenant transaction commits successful work (0.178949ms)
+✔ actual PostgreSQL migration forces non-owner tenant RLS and composite FKs (1763.136542ms)
+✔ PostgreSQL guarded reservations serialize available capacity (1346.767689ms)
+✔ durable reservation rejects replay and settles actual once (1307.146153ms)
+✔ durable approval rechecks membership, freezes versions and consumes once (1324.203303ms)
+✔ last owner and immutable aggregate identities protected in PostgreSQL (1207.569061ms)
+✔ identity fails closed for missing session, stale session, revoked membership and tenant mismatch (1.669084ms)
+✔ official Better Auth handles signup/session/signout with labelled memory fixture (117.950844ms)
+✔ API adapter derives selected organization from current membership and admin audience is separate (0.895839ms)
+✔ customer cookie cannot authenticate distinct admin audience instance (108.645661ms)
+✔ API adapter resolves default organization only through authenticated lookup and rights are independent (1.496063ms)
+✔ official Better Auth PostgreSQL sessions survive service reinitialization then revoke (2049.09436ms)
+✔ canonical bytes preserve Unicode and distinguish null/absence/order (1.424144ms)
+✔ approval binds immutable payload, tenant, version, nonce and expiry (1.768092ms)
+✔ policy fails closed on every absent guard and financial write (0.24529ms)
+✔ shared slots use max bases and unique addon grants (0.187512ms)
+✔ usage reservations prevent overspend and settle exactly once (0.393413ms)
+✔ risk cannot be forged into financial authority (0.198088ms)
+✔ tenant, slot, version, product and grant checks deny before adapter invocation (66.238632ms)
+✔ read executes and revoked grants fail (9.905784ms)
+✔ finance always denied; protected writes require exact approval (19.328542ms)
+✔ unknown effect cannot replay; absence reconciliation permits same intent retry (14.654144ms)
+✔ payload mutation invalidates approval and pre-dispatch revocation denies (7.367283ms)
+✔ restart imports dispatch markers as unknown and requires reconciliation (6.544623ms)
+✔ nonfinite approval expiry, nonce reuse and tool-version replacement denied (5.918671ms)
+✔ current policy or operation change invalidates dispatch (10.858218ms)
+✔ read payload schema blocks additional fields, wrong type and non-JSON objects (16.946786ms)
+✔ official SDK tools/list and tools/call over loopback HTTP; auth fails closed (121.614702ms)
+✔ body bounds reject declared and streamed oversize, malformed duplicate JSON and injected Host before adapter (1.560209ms)
+✔ durable dispatch reopens as unknown, independent absence plus fresh approval required before retry (228.72101ms)
+✔ concurrent same logical effect invokes provider once and exact intent cannot change (15.305214ms)
+✔ current authority checked before claim and again after approval reservation (14.091847ms)
+✔ adapter exception remains unknown and arbitrary caller observation cannot authorize retry (15.982794ms)
+✔ Gateway routes protected write through durable approval and journal authority adapters (43.466695ms)
+✔ persisted approver revoke during wait prevents dispatch and consumes nothing (66.12503ms)
+✔ policy revocation after approval insertion rolls back consumption and dispatch atomically (41.77656ms)
+✔ approval consumption and durable effect commit together; uncertain crash requires independent absence and current membership (63.641181ms)
+✔ current actor membership is loaded from SQL even when request carries authenticated cached context (31.636342ms)
+✔ authority callback reads current policy in same scoped SQL transaction and denies changed policy (35.955045ms)
+✔ approval is permanently bound to exact logical effect during absence retry (39.955428ms)
+✔ unknown effect cannot blindly retry (1.020456ms)
+✔ resume exact immutable approval and version only (0.198599ms)
+✔ task completion needs independent observation (0.238249ms)
+✔ invalid expiry and mismatched binding versions fail closed (0.196897ms)
+time=2026-10-18T07:04:33.397 level=WARN msg="Cluster Id in Cluster Metadata config is not a valid uuid. Generating a new Cluster Id" component=metadata-initializer
+Temporal CLI 1.9.1 (Server 1.32.0, UI 2.54.1)
+
+Temporal Server:      localhost:41339
+Temporal Persistence: in-memory
+Temporal Metrics:     http://localhost:32947/metrics
+2026-10-18T12:04:34.396Z [INFO] asset workflow-bundle-aadcdfc720fbed978c38.js 1.57 MiB [emitted] [immutable] (name: main)
+runtime modules 614 bytes 3 modules
+modules by path ./node_modules/@temporalio/ 388 KiB
+  modules by path ./node_modules/@temporalio/common/lib/ 165 KiB 36 modules
+  modules by path ./node_modules/@temporalio/workflow/ 223 KiB 29 modules
+modules by path ./node_modules/nexus-rpc/lib/ 22.3 KiB 13 modules
+modules by path ./services/workers/ 4.96 KiB
+  ./services/workers/workflows-autogenerated-entrypoint.cjs 516 bytes [built] [code generated]
+  ./services/workers/workflows.mjs 2.27 KiB [built] [code generated]
+  ./services/workers/contracts.mjs 2.19 KiB [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+./node_modules/long/umd/index.js 49.8 KiB [built] [code generated]
+./node_modules/ms/dist/index.cjs 3.41 KiB [built] [code generated]
+webpack 5.112.0 compiled successfully in 644 ms { sdkComponent: 'worker', taskQueue: 'pipeline-fixture' }
+2026-10-18T12:04:34.398Z [INFO] Workflow bundle created {
+  sdkComponent: 'worker',
+  taskQueue: 'pipeline-fixture',
+  size: '1.57MB'
+}
+2026-10-18T12:04:34.617Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'pipeline-fixture',
+  state: 'RUNNING'
+}
+2026-10-18T12:04:34.618Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'pipeline-fixture' }
+2026-10-18T12:04:34.809Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'pipeline-fixture',
+  state: 'STOPPING'
+}
+2026-10-18T12:04:34.809Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'pipeline-fixture',
+  state: 'DRAINING'
+}
+2026-10-18T12:04:34.811Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'pipeline-fixture',
+  state: 'DRAINED'
+}
+2026-10-18T12:04:34.811Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'pipeline-fixture',
+  state: 'STOPPED'
+}
+✔ fixture E2E: Better Auth cookie → persisted API command/outbox → real Temporal → verified task GET (7521.870508ms)
+✔ Temporal alone owns recurring observation schedules with stable tenant identity (12.569515ms)
+✔ event adapter starts exact tenant workflow with reference-only args (7.383096ms)
+✔ event rejects tenant/task mismatch, extra unsafe payload and wrong event before start (1.246697ms)
+✔ only official duplicate error for exact workflow is acknowledged (0.773455ms)
+✔ UUID case cannot create separate workflows for the same tenant/task (0.12561ms)
+time=2026-10-18T07:04:33.748 level=WARN msg="Cluster Id in Cluster Metadata config is not a valid uuid. Generating a new Cluster Id" component=metadata-initializer
+Temporal CLI 1.9.1 (Server 1.32.0, UI 2.54.1)
+
+Temporal Server:      localhost:38089
+Temporal Persistence: in-memory
+Temporal Metrics:     http://localhost:46393/metrics
+2026-10-18T12:04:34.803Z [INFO] asset workflow-bundle-aadcdfc720fbed978c38.js 1.57 MiB [emitted] [immutable] (name: main)
+runtime modules 614 bytes 3 modules
+modules by path ./node_modules/@temporalio/ 388 KiB
+  modules by path ./node_modules/@temporalio/common/lib/ 165 KiB 36 modules
+  modules by path ./node_modules/@temporalio/workflow/ 223 KiB 29 modules
+modules by path ./node_modules/nexus-rpc/lib/ 22.3 KiB 13 modules
+modules by path ./services/workers/ 4.96 KiB
+  ./services/workers/workflows-autogenerated-entrypoint.cjs 516 bytes [built] [code generated]
+  ./services/workers/workflows.mjs 2.27 KiB [built] [code generated]
+  ./services/workers/contracts.mjs 2.19 KiB [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+./node_modules/long/umd/index.js 49.8 KiB [built] [code generated]
+./node_modules/ms/dist/index.cjs 3.41 KiB [built] [code generated]
+webpack 5.112.0 compiled successfully in 601 ms { sdkComponent: 'worker', taskQueue: 'restart-proof' }
+2026-10-18T12:04:34.805Z [INFO] Workflow bundle created { sdkComponent: 'worker', taskQueue: 'restart-proof', size: '1.57MB' }
+2026-10-18T12:04:35.019Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'restart-proof',
+  state: 'RUNNING'
+}
+2026-10-18T12:04:35.022Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'restart-proof' }
+2026-10-18T12:04:35.151Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'restart-proof',
+  state: 'STOPPING'
+}
+2026-10-18T12:04:35.151Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'restart-proof',
+  state: 'DRAINING'
+}
+2026-10-18T12:04:35.153Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'restart-proof',
+  state: 'DRAINED'
+}
+2026-10-18T12:04:35.153Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'restart-proof',
+  state: 'STOPPED'
+}
+2026-10-18T12:04:35.577Z [INFO] asset workflow-bundle-aadcdfc720fbed978c38.js 1.57 MiB [emitted] [immutable] (name: main)
+runtime modules 614 bytes 3 modules
+modules by path ./node_modules/@temporalio/ 388 KiB
+  modules by path ./node_modules/@temporalio/common/lib/ 165 KiB 36 modules
+  modules by path ./node_modules/@temporalio/workflow/ 223 KiB 29 modules
+modules by path ./node_modules/nexus-rpc/lib/ 22.3 KiB 13 modules
+modules by path ./services/workers/ 4.96 KiB
+  ./services/workers/workflows-autogenerated-entrypoint.cjs 516 bytes [built] [code generated]
+  ./services/workers/workflows.mjs 2.27 KiB [built] [code generated]
+  ./services/workers/contracts.mjs 2.19 KiB [built] [code generated]
+optional modules 30 bytes [optional]
+  __temporal_custom_payload_converter (ignored) 15 bytes [optional] [built] [code generated]
+  __temporal_custom_failure_converter (ignored) 15 bytes [optional] [built] [code generated]
+./node_modules/long/umd/index.js 49.8 KiB [built] [code generated]
+./node_modules/ms/dist/index.cjs 3.41 KiB [built] [code generated]
+webpack 5.112.0 compiled successfully in 405 ms { sdkComponent: 'worker', taskQueue: 'restart-proof' }
+2026-10-18T12:04:35.580Z [INFO] Workflow bundle created { sdkComponent: 'worker', taskQueue: 'restart-proof', size: '1.57MB' }
+2026-10-18T12:04:35.779Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'restart-proof',
+  state: 'RUNNING'
+}
+2026-10-18T12:04:35.780Z [INFO] No Nexus services registered, not polling for Nexus tasks { sdkComponent: 'worker', taskQueue: 'restart-proof' }
+2026-10-18T12:04:45.258Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'restart-proof',
+  state: 'STOPPING'
+}
+2026-10-18T12:04:45.258Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'restart-proof',
+  state: 'DRAINING'
+}
+2026-10-18T12:04:45.260Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'restart-proof',
+  state: 'DRAINED'
+}
+2026-10-18T12:04:45.261Z [INFO] Worker state changed {
+  sdkComponent: 'worker',
+  taskQueue: 'restart-proof',
+  state: 'STOPPED'
+}
+✔ Temporal approval survives worker restart and resumes exact authorized task (17450.703934ms)
+time=2026-10-18T07:04:45.359 level=WARN msg="Cluster Id in Cluster Metadata config is not a valid uuid. Generating a new Cluster Id" component=metadata-initializer
+✔ real Temporal server rejects duplicate outbox start for the same tenant task (184.528818ms)
+✔ API requires server-authenticated session, never trusts tenant header (32.373745ms)
+✔ accepted work is queued, idempotent, scoped and never claims business success (36.677594ms)
+✔ viewer cannot create work; invalid JSON and unknown route safe (5.3334ms)
+✔ role alone does not grant paid AI Staff execution rights (2.889952ms)
+✔ outbox starts only persisted scoped work and ACKs only accepted matching workflow (1698.217658ms)
+✔ wrong-tenant start receipt never removes queued work (1208.901438ms)
+✔ official auth cookie creates organization and durable task, revocation stops further work (1775.712681ms)
+✔ durable task and outbox commit together, idempotency survives repository restart (1564.151897ms)
+✔ concurrent conflicting commands create one logical job and one outbox row (1194.753456ms)
+✔ task projections require exact revisions, legal states and evidence before completion (1235.393322ms)
+✔ UTF-8 Gujarati survives a split TCP character (17.715343ms)
+ℹ tests 174
+ℹ suites 0
+ℹ pass 174
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 50234.743241

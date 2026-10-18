@@ -1,0 +1,1 @@
+{"name":"@botsteam/ai","version":"0.1.0","private":true,"type":"module","scripts":{"test":"node --test"},"dependencies":{"@mastra/core":"1.78.0"},"devDependencies":{"@electric-sql/pglite":"0.5.10"}}

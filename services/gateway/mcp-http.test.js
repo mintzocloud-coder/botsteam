@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { once } from 'node:events';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { createMcpHttpHandler } from './mcp-http.js';
+import { Gateway,ToolRegistry } from './index.js';
+test('official SDK tools/list and tools/call over loopback HTTP; auth fails closed',async(t)=>{
+ const registry=new ToolRegistry();registry.publish({id:'catalog',version:'1',risk:'read',provider:'fixture',schemaVersion:'1',inputSchema:{type:'object',properties:{sku:{type:'string'}},required:['sku'],additionalProperties:false}});const gateway=new Gateway({registry});
+ const context={principal:{id:'u',organizationId:'o',authenticated:true},grant:{id:'g',organizationId:'o',principalId:'u',slots:['s'],tools:['catalog@1'],expiresAt:Date.now()+10000,epoch:0,scopes:['read']},slot:{id:'s',organizationId:'o',assigned:true,verified:true,provider:'fixture'},productRights:['hosted-mcp'],channel:'external'};
+ const handle=createMcpHttpHandler({gateway,allowedOrigins:['https://approved.example'],authenticate:async req=>req.headers.get('authorization')==='Bearer fixture-test'?context:undefined,tools:[{name:'catalog_read',toolId:'catalog',version:'1',schemaVersion:'1',description:'Fixture catalog read; not live',adapter:async payload=>({sku:payload.sku,evidenceLevel:'fixture-passed'})}]});
+ const server=createServer(async(req,res)=>{const chunks=[];for await(const c of req)chunks.push(c);const response=await handle(new Request('http://localhost/mcp',{method:req.method,headers:req.headers,body:req.method==='POST'?Buffer.concat(chunks):undefined}));res.writeHead(response.status,Object.fromEntries(response.headers));res.end(Buffer.from(await response.arrayBuffer()));});server.listen(0,'127.0.0.1');await once(server,'listening');t.after(()=>server.close());
+ const url=`http://127.0.0.1:${server.address().port}/mcp`;
+ const call=(body,token='fixture-test',origin)=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json, text/event-stream',Authorization:`Bearer ${token}`,...(origin?{Origin:origin}:{})},body:JSON.stringify(body)});
+ assert.equal((await call({jsonrpc:'2.0',id:0,method:'tools/list'},'bad')).status,401);
+ assert.equal((await call({jsonrpc:'2.0',id:0,method:'tools/list'},'fixture-test','https://evil.example')).status,403);
+ const listed=await (await call({jsonrpc:'2.0',id:1,method:'tools/list'})).json();assert.equal(listed.result.tools[0].name,'catalog_read');
+ const result=await (await call({jsonrpc:'2.0',id:2,method:'tools/call',params:{name:'catalog_read',arguments:{payload:{sku:'A'}}}})).json();assert.equal(JSON.parse(result.result.content[0].text).result.sku,'A');
+ const client=new Client({name:'botsteam-fixture-client',version:'0.0.1'});await client.connect(new StreamableHTTPClientTransport(new URL(url),{requestInit:{headers:{Authorization:'Bearer fixture-test'}}}));assert.equal((await client.listTools()).tools[0].name,'catalog_read');const sdkCall=await client.callTool({name:'catalog_read',arguments:{payload:{sku:'SDK'}}});assert.equal(JSON.parse(sdkCall.content[0].text).result.sku,'SDK');await client.close();
+ gateway.revokeGrant('g');const revoked=await (await call({jsonrpc:'2.0',id:3,method:'tools/list'})).json();assert.equal(revoked.result?.tools?.length??0,0);assert.equal(JSON.stringify(revoked).includes('catalog_read'),false);
+});
+test('body bounds reject declared and streamed oversize, malformed duplicate JSON and injected Host before adapter',async()=>{
+ let calls=0;const handler=createMcpHttpHandler({gateway:{authorize(){calls++;}},authenticate:async()=>({principal:{authenticated:true},channel:'external'}),tools:[],maxRequestBytes:80});
+ const request=(body,headers={})=>new Request('http://localhost/mcp',{method:'POST',body,headers,duplex:'half'});
+ assert.equal((await handler(request('{}',{'content-length':'81'}))).status,413);
+ const stream=new ReadableStream({start(c){c.enqueue(new TextEncoder().encode('x'.repeat(50)));c.enqueue(new TextEncoder().encode('y'.repeat(50)));c.close();}});
+ assert.equal((await handler(request(stream))).status,413);
+ assert.equal((await handler(request('{"a":1,"a":2}'))).status,400);
+ assert.equal((await handler(request('{}',{Host:'evil.example'}))).status,403);
+ assert.equal(calls,0);
+});

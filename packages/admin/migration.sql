@@ -1,0 +1,13 @@
+CREATE SCHEMA IF NOT EXISTS botsteam_admin;
+CREATE TABLE IF NOT EXISTS botsteam_admin.grants (user_id text PRIMARY KEY, audience text NOT NULL CHECK(audience='botsteam-super-admin'), active boolean NOT NULL DEFAULT false, permissions jsonb NOT NULL DEFAULT '[]');
+CREATE TABLE IF NOT EXISTS botsteam_admin.resources (section text NOT NULL, id text NOT NULL, version integer NOT NULL DEFAULT 1, state text NOT NULL, body jsonb NOT NULL, created_by text NOT NULL, reviewer text, updated_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(section,id));
+CREATE TABLE IF NOT EXISTS botsteam_admin.audit (id text PRIMARY KEY, actor text NOT NULL, action text NOT NULL, section text NOT NULL, resource_id text NOT NULL, details jsonb NOT NULL, created_at timestamptz NOT NULL DEFAULT now());
+CREATE OR REPLACE FUNCTION botsteam_admin.deny_audit_mutation() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'Admin audit is append only'; END $$;
+DROP TRIGGER IF EXISTS immutable_audit ON botsteam_admin.audit;
+CREATE TRIGGER immutable_audit BEFORE UPDATE OR DELETE ON botsteam_admin.audit FOR EACH ROW EXECUTE FUNCTION botsteam_admin.deny_audit_mutation();
+DROP TRIGGER IF EXISTS immutable_audit_truncate ON botsteam_admin.audit;
+CREATE TRIGGER immutable_audit_truncate BEFORE TRUNCATE ON botsteam_admin.audit FOR EACH STATEMENT EXECUTE FUNCTION botsteam_admin.deny_audit_mutation();
+CREATE TABLE IF NOT EXISTS botsteam_admin.evidence (id text PRIMARY KEY,kind text NOT NULL,release_id text NOT NULL,release_digest text NOT NULL,proof_digest text NOT NULL,passed boolean NOT NULL,verifier_id text NOT NULL,expires_at timestamptz NOT NULL,created_at timestamptz NOT NULL DEFAULT now());
+DROP TRIGGER IF EXISTS immutable_evidence ON botsteam_admin.evidence;
+CREATE TRIGGER immutable_evidence BEFORE UPDATE OR DELETE ON botsteam_admin.evidence FOR EACH ROW EXECUTE FUNCTION botsteam_admin.deny_audit_mutation();
+CREATE TABLE IF NOT EXISTS botsteam_admin.kill_switches (scope text PRIMARY KEY,contained boolean NOT NULL,revision integer NOT NULL DEFAULT 1,actor text NOT NULL,reason text NOT NULL,updated_at timestamptz NOT NULL DEFAULT now());

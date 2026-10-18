@@ -1,0 +1,23 @@
+# Privileged administration service
+
+`adminMigration` is idempotent PostgreSQL SQL. Provision grants out of band: no HTTP self-enrollment exists. `createAdminHandler` accepts Fetch Requests under `/api/v1/admin`. Use a dedicated admin identity resolver; customer sessions must never be adapted to admin principals. Every request also reads a current active `botsteam_admin.grants` row. Grant permissions are `section:read`, `section:write`, plus `customers:support`, `registries:review`, `operations:review`, and `section:review` for re-enablement.
+
+Supply a dedicated connection per request or `db.transaction(async client => ...)` backed by a checked-out connection. Do not use a bare shared connection concurrently. The resolver takes a Request and returns `{userId,audience:'botsteam-super-admin'}`. Root identity configuration must independently authenticate this audience.
+
+Registries support immutable release lifecycle draft → review → validated → published → revoked. POST a collection creates a draft with explicit release `version`; update a draft with PUT and `expectedVersion`. Review, validate, publish and revoke are POST actions with optimistic revision checks. Validation and publication require another actor, review permission and `verifyEvidence` returning exactly true for persisted independent proof records bound to the release. The default verifier denies. Raw credential fields are rejected; use vault reference fields such as `credentialVaultRef`. Published release data cannot be edited.
+
+Customers, subscriptions, staff and operations store auditable lifecycle records; subscription reads come from the injected authoritative `subscriptionLookup`. Payment writes are not implemented or simulated. Account lifecycle records require consumers to enforce their status. Customer diagnostics require an expiring support grant specific to both admin user and customer; grant TTL is at most one hour. Diagnostics are redacted and impersonation is unavailable.
+
+Operational contain/cancel/resume calls must be backed by `runtimeControl`; its default denies with 503. Resume needs independent review and evidence. Incident recovery requires evidence. All successful mutations append redacted audit events in their transaction. Audit HTTP writes are forbidden and SQL triggers deny update, delete and truncate. Production enablement is denied in this non-production implementation. Database superuser, external proof verification, production identity provisioning and runtime enforcement remain integration responsibilities.
+
+Targeted tests use embedded PostgreSQL (PGlite), including independent release review, optimistic conflicts, customer-audience denial, support-grant scoping, revocation and immutable audit.
+
+## Isolated admin login and durable controls
+
+`createAdminIdentity({database,baseURL,secret,trustedOrigins})` creates official Better Auth at `/api/admin-auth`, cookie prefix `botsteam-super-admin`, with public signup disabled. Give it a separate identity database/schema and secret. Forward its `auth.handler(Request)` only at `/api/admin-auth/*`. POST `sign-in/email` with email/password; POST `sign-out` to end session. `createAdminPrincipalResolver({auth,db})` returns fresh admin grants; GET `/api/v1/admin/session` returns only user ID, audience and allowed actions.
+
+`bootstrapAdminIdentity` is startup-only and has no HTTP route. It runs only with `BOTSTEAM_ADMIN_BOOTSTRAP=operator-authorized`, `BOTSTEAM_ADMIN_EMAIL`, and `BOTSTEAM_ADMIN_PASSWORD` (at least 16 characters). It provisions through the official server API, or authenticates the existing bootstrap account, and inserts the grant without overwriting a revoked existing grant. Remove bootstrap environment settings after provisioning. It returns no password or session token.
+
+`createEvidenceRegistry({db,authenticateVerifier})` supplies server-only `record` and `verify`. The verifier credential authenticator must identify an authorized CI/proof runner. Persisted immutable evidence binds kind, release ID, canonical release digest, proof digest, verifier and expiry. HTTP users submit evidence IDs only; posted passed/digest fields confer no authority. Set handler `verifyEvidence: evidenceRegistry.verify`.
+
+Set handler `runtimeControl:createRuntimeControls()`. It persists global, tenant or job containment in the same transaction as the action audit. Before every gateway/tool/staff dispatch, call `assertRuntimeAllowed(db,{organizationId,jobId})` and fail closed on any error. Reads are current; no cached kill-switch authority. Resume requires a different admin, review permission and independently verified evidence. No production enabling is available.

@@ -1,0 +1,776 @@
+{
+  "schema_version": 1,
+  "spec_revision": "1.1.1",
+  "count": 96,
+  "full_modules_verified": 0,
+  "records": [
+    {
+      "id": "A01",
+      "name": "Marketing Website",
+      "acceptance": "AC-A01",
+      "owner_package": "W09",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "A02",
+      "name": "Product Education",
+      "acceptance": "AC-A02",
+      "owner_package": "W09",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "A03",
+      "name": "Authentication",
+      "acceptance": "AC-A03",
+      "owner_package": "W01",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "A04",
+      "name": "Organizations",
+      "acceptance": "AC-A04",
+      "owner_package": "W01",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "A05",
+      "name": "Team Management",
+      "acceptance": "AC-A05",
+      "owner_package": "W01",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "A06",
+      "name": "Hybrid Onboarding",
+      "acceptance": "AC-A06",
+      "owner_package": "W09",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "A07",
+      "name": "Business Context",
+      "acceptance": "AC-A07",
+      "owner_package": "W05",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "A08",
+      "name": "First-Value Activation",
+      "acceptance": "AC-A08",
+      "owner_package": "W09",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "A09",
+      "name": "Customer Support",
+      "acceptance": "AC-A09",
+      "owner_package": "W09",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "B01",
+      "name": "Integration Catalog",
+      "acceptance": "AC-B01",
+      "owner_package": "W04",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "B02",
+      "name": "Provider Authorization",
+      "acceptance": "AC-B02",
+      "owner_package": "W04",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "B03",
+      "name": "Multi-Account Management",
+      "acceptance": "AC-B03",
+      "owner_package": "W04",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "B04",
+      "name": "Remote MCP Gateway",
+      "acceptance": "AC-B04",
+      "owner_package": "W04",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "B05",
+      "name": "External AI Clients",
+      "acceptance": "AC-B05",
+      "owner_package": "W04",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "B06",
+      "name": "MCP Tool Registry",
+      "acceptance": "AC-B06",
+      "owner_package": "W03",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "B07",
+      "name": "Tool Execution",
+      "acceptance": "AC-B07",
+      "owner_package": "W04",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "B08",
+      "name": "Permissions & Approvals",
+      "acceptance": "AC-B08",
+      "owner_package": "W04",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "B09",
+      "name": "Connection Lifecycle",
+      "acceptance": "AC-B09",
+      "owner_package": "W04",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "B10",
+      "name": "Reliability & Metering",
+      "acceptance": "AC-B10",
+      "owner_package": "W04",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "B11",
+      "name": "Connector Releases",
+      "acceptance": "AC-B11",
+      "owner_package": "W03",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "C01",
+      "name": "Chief AI Conversation",
+      "acceptance": "AC-C01",
+      "owner_package": "W05",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "C02",
+      "name": "Business Understanding",
+      "acceptance": "AC-C02",
+      "owner_package": "W05",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "C03",
+      "name": "Memory Engine",
+      "acceptance": "AC-C03",
+      "owner_package": "W05",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "C04",
+      "name": "Dynamic Staffing",
+      "acceptance": "AC-C04",
+      "owner_package": "W05",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "C05",
+      "name": "Agent Templates",
+      "acceptance": "AC-C05",
+      "owner_package": "W03",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "C06",
+      "name": "Skills Engine",
+      "acceptance": "AC-C06",
+      "owner_package": "W03",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "C07",
+      "name": "Model Routing",
+      "acceptance": "AC-C07",
+      "owner_package": "W05",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "C08",
+      "name": "Task Planning",
+      "acceptance": "AC-C08",
+      "owner_package": "W05",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "C09",
+      "name": "Multi-Agent Collaboration",
+      "acceptance": "AC-C09",
+      "owner_package": "W05",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "C10",
+      "name": "Proactive Intelligence",
+      "acceptance": "AC-C10",
+      "owner_package": "W05",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "C11",
+      "name": "Events & Scheduling",
+      "acceptance": "AC-C11",
+      "owner_package": "W05",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "C12",
+      "name": "Approval Management",
+      "acceptance": "AC-C12",
+      "owner_package": "W05",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "C13",
+      "name": "Durable Execution",
+      "acceptance": "AC-C13",
+      "owner_package": "W05",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "C14",
+      "name": "Quality Evaluation",
+      "acceptance": "AC-C14",
+      "owner_package": "W05",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "C15",
+      "name": "Outcome Learning",
+      "acceptance": "AC-C15",
+      "owner_package": "W05",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "C16",
+      "name": "Multimodal Intelligence",
+      "acceptance": "AC-C16",
+      "owner_package": "W05",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "D01",
+      "name": "Ecommerce Catalog",
+      "acceptance": "AC-D01",
+      "owner_package": "W06",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "D02",
+      "name": "Product Listing & SEO",
+      "acceptance": "AC-D02",
+      "owner_package": "W06",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "D03",
+      "name": "Variations & Bulk Operations",
+      "acceptance": "AC-D03",
+      "owner_package": "W06",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "D04",
+      "name": "Inventory Intelligence",
+      "acceptance": "AC-D04",
+      "owner_package": "W06",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "D05",
+      "name": "Orders/Fulfillment/Returns",
+      "acceptance": "AC-D05",
+      "owner_package": "W06",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "D06",
+      "name": "Pricing Intelligence",
+      "acceptance": "AC-D06",
+      "owner_package": "W06",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "D07",
+      "name": "Advertising Intelligence",
+      "acceptance": "AC-D07",
+      "owner_package": "W06",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "D08",
+      "name": "Settlements & Profitability",
+      "acceptance": "AC-D08",
+      "owner_package": "W06",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "D09",
+      "name": "Cross-Channel Operations",
+      "acceptance": "AC-D09",
+      "owner_package": "W06",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "D10",
+      "name": "Sales & CRM",
+      "acceptance": "AC-D10",
+      "owner_package": "W08",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "D11",
+      "name": "Marketing",
+      "acceptance": "AC-D11",
+      "owner_package": "W08",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "D12",
+      "name": "Customer Support",
+      "acceptance": "AC-D12",
+      "owner_package": "W08",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "D13",
+      "name": "Office & Productivity",
+      "acceptance": "AC-D13",
+      "owner_package": "W08",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "D14",
+      "name": "Finance Analysis",
+      "acceptance": "AC-D14",
+      "owner_package": "W08",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "D15",
+      "name": "Industry Templates",
+      "acceptance": "AC-D15",
+      "owner_package": "W08",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "D16",
+      "name": "AI Catalog-to-Marketplace Listing Automation",
+      "acceptance": "AC-D16",
+      "owner_package": "W07",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "E01",
+      "name": "Chief AI Workspace",
+      "acceptance": "AC-E01",
+      "owner_package": "W09",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "E02",
+      "name": "Proactive Briefs",
+      "acceptance": "AC-E02",
+      "owner_package": "W09",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "E03",
+      "name": "Work Center",
+      "acceptance": "AC-E03",
+      "owner_package": "W09",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "E04",
+      "name": "Approval Inbox",
+      "acceptance": "AC-E04",
+      "owner_package": "W09",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "E05",
+      "name": "Insights & Reports",
+      "acceptance": "AC-E05",
+      "owner_package": "W09",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "E06",
+      "name": "Connections",
+      "acceptance": "AC-E06",
+      "owner_package": "W09",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "E07",
+      "name": "AI Staff Management",
+      "acceptance": "AC-E07",
+      "owner_package": "W09",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "E08",
+      "name": "Account & Settings",
+      "acceptance": "AC-E08",
+      "owner_package": "W09",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "E09",
+      "name": "Activity & Search",
+      "acceptance": "AC-E09",
+      "owner_package": "W09",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "E10",
+      "name": "Listing Automation Workspace",
+      "acceptance": "AC-E10",
+      "owner_package": "W07",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "F01",
+      "name": "Product Plans",
+      "acceptance": "AC-F01",
+      "owner_package": "W02",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "F02",
+      "name": "Subscription Lifecycle",
+      "acceptance": "AC-F02",
+      "owner_package": "W02",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "F03",
+      "name": "Entitlements",
+      "acceptance": "AC-F03",
+      "owner_package": "W02",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "F04",
+      "name": "Add-ons",
+      "acceptance": "AC-F04",
+      "owner_package": "W02",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "F05",
+      "name": "Payment & Invoicing",
+      "acceptance": "AC-F05",
+      "owner_package": "W02",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "F06",
+      "name": "Usage Accounting",
+      "acceptance": "AC-F06",
+      "owner_package": "W02",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "F07",
+      "name": "Billing Integrity",
+      "acceptance": "AC-F07",
+      "owner_package": "W02",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "F08",
+      "name": "Profitability",
+      "acceptance": "AC-F08",
+      "owner_package": "W02",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "G01",
+      "name": "Customers",
+      "acceptance": "AC-G01",
+      "owner_package": "W03",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "G02",
+      "name": "AI Providers & Models",
+      "acceptance": "AC-G02",
+      "owner_package": "W03",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "G03",
+      "name": "MCP Servers & Tool Registry",
+      "acceptance": "AC-G03",
+      "owner_package": "W03",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "G04",
+      "name": "AI Staff & Skills Governance",
+      "acceptance": "AC-G04",
+      "owner_package": "W03",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "G05",
+      "name": "Subscriptions & Billing",
+      "acceptance": "AC-G05",
+      "owner_package": "W03",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "G06",
+      "name": "Operations",
+      "acceptance": "AC-G06",
+      "owner_package": "W03",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "G07",
+      "name": "Security & Audit",
+      "acceptance": "AC-G07",
+      "owner_package": "W03",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "G08",
+      "name": "Incidents & Recovery",
+      "acceptance": "AC-G08",
+      "owner_package": "W03",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "H01",
+      "name": "Multi-Tenant Isolation",
+      "acceptance": "AC-H01",
+      "owner_package": "W01",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "H02",
+      "name": "Authentication & RBAC",
+      "acceptance": "AC-H02",
+      "owner_package": "W01",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "H03",
+      "name": "Central Policy Gateway",
+      "acceptance": "AC-H03",
+      "owner_package": "W01",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "H04",
+      "name": "Secrets Infrastructure",
+      "acceptance": "AC-H04",
+      "owner_package": "W01",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "H05",
+      "name": "Data Governance",
+      "acceptance": "AC-H05",
+      "owner_package": "W11",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "H06",
+      "name": "File & Media Security",
+      "acceptance": "AC-H06",
+      "owner_package": "W11",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "H07",
+      "name": "Durable Infrastructure",
+      "acceptance": "AC-H07",
+      "owner_package": "W11",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "H08",
+      "name": "Observability",
+      "acceptance": "AC-H08",
+      "owner_package": "W11",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "H09",
+      "name": "Business Data Integrity",
+      "acceptance": "AC-H09",
+      "owner_package": "W11",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "H10",
+      "name": "Disaster Recovery",
+      "acceptance": "AC-H10",
+      "owner_package": "W11",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "H11",
+      "name": "Release Engineering",
+      "acceptance": "AC-H11",
+      "owner_package": "W11",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "H12",
+      "name": "Quality & Accessibility",
+      "acceptance": "AC-H12",
+      "owner_package": "W11",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "I01",
+      "name": "Responsive Web",
+      "acceptance": "AC-I01",
+      "owner_package": "W09",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "I02",
+      "name": "Windows App",
+      "acceptance": "AC-I02",
+      "owner_package": "W10",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "I03",
+      "name": "Android App",
+      "acceptance": "AC-I03",
+      "owner_package": "W10",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "I04",
+      "name": "Messaging Channels",
+      "acceptance": "AC-I04",
+      "owner_package": "W10",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "I05",
+      "name": "Live Voice",
+      "acceptance": "AC-I05",
+      "owner_package": "W10",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    },
+    {
+      "id": "I06",
+      "name": "Telegram Supplier Catalog Intake",
+      "acceptance": "AC-I06",
+      "owner_package": "W07",
+      "status": "full-acceptance-pending",
+      "full_module_verified": false
+    }
+  ]
+}

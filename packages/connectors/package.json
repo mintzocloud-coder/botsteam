@@ -1,0 +1,1 @@
+{"name":"@botsteam/connectors","version":"0.0.1","private":true,"type":"module","exports":"./index.js","scripts":{"test":"node --test"},"dependencies":{"@anthropic-ai/sdk":"0.135.0","openai":"7.37.0"}}

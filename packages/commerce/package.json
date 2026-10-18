@@ -1,0 +1,33 @@
+{
+  "name": "@botsteam/commerce",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js",
+    "./sql": "./src/sql-repository.js",
+    "./telegram": "./src/telegram.js",
+    "./albums": "./src/albums.js",
+    "./pg-adapter": "./src/pg-adapter.js",
+    "./quarantine": "./src/quarantine.js",
+    "./grouping": "./src/grouping.js",
+    "./workspace": "./src/workspace.js",
+    "./publication-queue": "./src/publication-queue.js",
+    "./report-normalizers": "./src/report-normalizers.js"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=1"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.5.10"
+  },
+  "dependencies": {
+    "file-type": "22.2.0",
+    "csv-parse": "7.0.3",
+    "pdf-lib": "1.17.1",
+    "sharp": "0.35.5"
+  }
+}
