@@ -1,13 +1,14 @@
 import {randomUUID} from 'node:crypto';
 import {transactionalDatabase} from '../api/transaction.mjs';
 /** All authority and connector decisions come from server composition; no request or model grants. */
-export function createPersistedActivities({db,taskRepository,resolveAuthority,analyze,planIntent,dispatchJournaled,verifyIndependent,observeAuthorized,recordSourceFindings,assertRuntimeAllowed}){
+export function createPersistedActivities({db,taskRepository,resolveAuthority,analyze,planIntent,dispatchJournaled,verifyIndependent,observeAuthorized,recordSourceFindings,assertRuntimeAllowed,resolveApprovalDecision}){
  const database=transactionalDatabase(db);
  const scope=async ref=>{if(!ref.organizationId||!ref.taskRef)throw Error('Tenant/task reference required');const p={organization_id:ref.organizationId};const task=await taskRepository.get(p,ref.taskRef);if(!task)throw Error('Task unavailable');return {p:{...p,user_id:task.actor_id},task};};
+ const recheck=async ref=>{const {task}=await scope(ref);if(typeof assertRuntimeAllowed!=='function')throw Error('Runtime authority gate unavailable');await assertRuntimeAllowed({organizationId:ref.organizationId,jobId:ref.taskRef});return resolveAuthority({organizationId:ref.organizationId,taskRef:ref.taskRef,actorId:task.actor_id,...(ref.approvalRef?{approvalRef:ref.approvalRef}:{})});};
  const project=async ref=>{const {p,task}=await scope(ref);if(task.state===ref.state)return task;return taskRepository.project(p,task.id,task.revision,{state:ref.state,evidence_refs:ref.evidenceRefs??[],result:ref.result});};
  return {
  async planBounded(ref){const p={organization_id:ref.organizationId};const command=await taskRepository.resolveCommand(p,ref.commandRef);if(!command)throw Error('Command unavailable');const tasks=await taskRepository.list(p);const task=tasks.find(t=>t.command_id===command.id);if(!task)throw Error('Task unavailable');const reference={organizationId:ref.organizationId,taskRef:task.id};if(task.state==='queued')await project({...reference,state:'running'});
- if(typeof assertRuntimeAllowed==='function')await assertRuntimeAllowed({organizationId:ref.organizationId,jobId:task.id});
+ if(typeof assertRuntimeAllowed!=='function')throw Error('Runtime authority gate unavailable');await assertRuntimeAllowed({organizationId:ref.organizationId,jobId:task.id});
  const authority=await resolveAuthority({...reference,actorId:command.actor_id});if(!authority?.allowed){await project({...reference,state:'failed',result:{reason:'authority-revoked'}});return {terminal:true,state:'failed'};}
  if(command.payload.kind==='chief-message'){
  if(typeof analyze!=='function'){await project({...reference,state:'waiting-provider',result:{reason:'No model provider configured'}});return {terminal:true,state:'waiting-provider'};}
@@ -24,8 +25,9 @@ export function createPersistedActivities({db,taskRepository,resolveAuthority,an
  return planIntent({command,task,authority});
  },project,
  async closeTask(ref){return project(ref);},
- async recheckAuthority(ref){await scope(ref);return resolveAuthority(ref);},
- async dispatchJournaled(ref){await scope(ref);if(typeof assertRuntimeAllowed==='function')await assertRuntimeAllowed({organizationId:ref.organizationId,jobId:ref.taskRef});if(!dispatchJournaled)throw Error('Journal adapter unavailable');return dispatchJournaled(ref);},
+ async recheckAuthority(ref){return recheck(ref);},
+ async resolveApprovalDecision(ref){const {task}=await scope(ref);if(typeof ref.approvalRef!=='string'||!ref.approvalRef||typeof ref.decisionRef!=='string'||!ref.decisionRef||typeof resolveApprovalDecision!=='function')throw Error('Approval decision resolver unavailable');return resolveApprovalDecision({organizationId:ref.organizationId,taskRef:ref.taskRef,actorId:task.actor_id,approvalRef:ref.approvalRef,decisionRef:ref.decisionRef});},
+ async dispatchJournaled(ref){if(!(await recheck(ref))?.allowed)throw Error('Task authority revoked');if(!dispatchJournaled)throw Error('Journal adapter unavailable');return dispatchJournaled(ref);},
  async verifyIndependent(ref){await scope(ref);if(!verifyIndependent)throw Error('Verification adapter unavailable');return verifyIndependent(ref);},
  async observeAuthorized(ref){if(!observeAuthorized)throw Error('Observation adapter unavailable');return observeAuthorized(ref);},
  async recordSourceFindings(ref){if(!recordSourceFindings)throw Error('Finding adapter unavailable');return recordSourceFindings(ref);}

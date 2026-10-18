@@ -21,3 +21,26 @@ Targeted tests use embedded PostgreSQL (PGlite), including independent release r
 `createEvidenceRegistry({db,authenticateVerifier})` supplies server-only `record` and `verify`. The verifier credential authenticator must identify an authorized CI/proof runner. Persisted immutable evidence binds kind, release ID, canonical release digest, proof digest, verifier and expiry. HTTP users submit evidence IDs only; posted passed/digest fields confer no authority. Set handler `verifyEvidence: evidenceRegistry.verify`.
 
 Set handler `runtimeControl:createRuntimeControls()`. It persists global, tenant or job containment in the same transaction as the action audit. Before every gateway/tool/staff dispatch, call `assertRuntimeAllowed(db,{organizationId,jobId})` and fail closed on any error. Reads are current; no cached kill-switch authority. Resume requires a different admin, review permission and independently verified evidence. No production enabling is available.
+
+Development runtime composition lives in `services/api/admin-runtime.mjs`. Call
+`createDevelopmentAdminRuntime({dataDir, baseURL, secret, customerDataDir,
+customerSecret, trustedWebOrigins, env})` with independent admin storage and secret.
+The optional customer values enforce equality guards; the composition must supply
+those values when mounting alongside customer authentication. This fixture only
+accepts loopback URLs and never claims production deployment readiness.
+
+Mount with `if (await admin.nodeHandler(req, res)) return;` before customer routes.
+The handler consumes `/api/admin-auth` and `/api/admin-auth/*` using official
+BetterAuth, and `/api/v1/admin` and `/api/v1/admin/*` using the domain handler.
+It returns `false` for other routes. The Fetch equivalent is `admin.handle(request)`
+(returning `null` when unmatched). Domain writes require an explicit trusted Origin.
+Public signup is disabled. The only provisioning path is process startup with
+`BOTSTEAM_ADMIN_BOOTSTRAP=operator-authorized`, `BOTSTEAM_ADMIN_EMAIL`, and a
+`BOTSTEAM_ADMIN_PASSWORD` of at least 16 characters. Never expose these values in UI.
+
+The returned `evidence` registry is server-only, with a default-deny verifier;
+provide `authenticateVerifier` for trusted evidence recording. Release transitions
+use its persistent verifier. Operations use transactional kill switches; dispatch
+must call the returned `assertRuntimeAllowed({organizationId,jobId})` each time.
+`diagnosticsLookup` and `subscriptionLookup` are optional read adapters. `db` is the
+isolated admin connection; `close()` releases it.

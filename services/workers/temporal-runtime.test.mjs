@@ -11,6 +11,7 @@ test('Temporal approval survives worker restart and resumes exact authorized tas
  const activities={
  planBounded:async()=>({approvalRef:'approval/1',intentRef:'intent/1',approval}),
  project:async({state})=>{states.push(state);},
+ resolveApprovalDecision:async ref=>{assert.equal(ref.approvalRef,'approval/1');assert.equal(ref.decisionRef,'decision/1');return {...approval,approved:true};},
  recheckAuthority:async()=>({allowed:true}),
  dispatchJournaled:async()=>{dispatched++;return {state:'effect-recorded',receiptRef:'receipt/1'};},
  verifyIndependent:async()=>({verified:true,evidenceRefs:['observation/1']}),
@@ -29,7 +30,7 @@ test('Temporal approval survives worker restart and resumes exact authorized tas
  assert.equal(dispatched,0);
  worker=await Worker.create(options);
  await worker.runUntil(async()=>{
- await handle.signal('approvalDecision',{...approval,approved:true});
+ await handle.signal('approvalDecision',{approvalRef:'approval/1',decisionRef:'decision/1'});
  const result=await handle.result();
  assert.equal(result.state,'completed-verified');assert.deepEqual(result.evidenceRefs,['observation/1']);assert.equal(dispatched,1);
  });

@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createCommerceCentralIntentAdapter} from '../src/central-intent.js';
+import {freezeIntent} from '../../policy/index.mjs';
+import {digest} from '../src/index.js';
+const principal={tenant_id:'tenant',actor_id:'actor',organization_id:'tenant',user_id:'actor'};
+const payload={target:{org:'tenant',provider:'amazon',seller:'seller',marketplace:'US',sku:'sku'},fields:{title:'listing'},source_refs:[{source_id:'source',revision:2}]};
+const descriptor={kind:'marketplace.publish',snapshot:payload,snapshot_digest:digest(payload),slot:{tenant_id:'tenant',provider:'amazon',seller_id:'seller',marketplace:'US'},draft_id:'draft',draft_revision:3};
+const intent={id:'intent',tenant_id:'tenant',draft_id:'draft',draft_revision:3,digest:digest(payload)};
+function fixture({sourceRevision=2,risk='marketplace-write',verified=true}={}){let calls=0;const tx={query:async sql=>({rows:sql.includes('workspace_record')?[{revision:3,state:'reviewed',payload}]:sql.includes('source_record')?[{revision:sourceRevision}]:[]})};const adapter=createCommerceCentralIntentAdapter({resolveSlot:async()=>({id:'slot',tenant_id:'tenant',provider:'amazon',seller_id:'seller',marketplace:'US',assigned:true,verified}),contract:async()=>({risk,policy_version:'1',intent_schema_version:1,manifest_id:'manifest',tool_id:'publish',tool_version:'1',tool_input_schema_hash:'schema',connector_version:'1',bounds:{max_items:1},expiry:'2099-01-01T00:00:00Z',expected_provider_state:{}}),createCentralIntent:async (actualTx,p,snapshot)=>{calls++;assert.equal(actualTx,tx);assert.equal(p,principal);assert.equal(snapshot.target.slotId,'slot');assert.deepEqual(snapshot.sources,payload.source_refs);assert.equal(snapshot.payload.draft_revision,3);return {intent_id:snapshot.intent_id,digest:freezeIntent(snapshot).digest,state:'awaiting-approval'};}});return {run:()=>adapter({principal,intent,descriptor,tx}),calls:()=>calls};}
+test('publishing maps to one immutable central contract without inventing approval',async()=>{const f=fixture();const result=await f.run();assert.equal(result.central_intent_id,'intent');assert.match(result.central_digest,/^[a-f0-9]{64}$/);assert.equal(result.approval_id,undefined);assert.equal(f.calls(),1);});
+test('stale sources, unverified slots and finance writes cannot create central intent',async()=>{for(const options of [{sourceRevision:4},{verified:false},{risk:'finance-write'}]){const f=fixture(options);await assert.rejects(f.run());assert.equal(f.calls(),0);}});

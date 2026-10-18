@@ -13,7 +13,8 @@
     "./grouping": "./src/grouping.js",
     "./workspace": "./src/workspace.js",
     "./publication-queue": "./src/publication-queue.js",
-    "./report-normalizers": "./src/report-normalizers.js"
+    "./report-normalizers": "./src/report-normalizers.js",
+    "./central-intent": "./src/central-intent.js"
   },
   "scripts": {
     "test": "node --test --test-concurrency=1"

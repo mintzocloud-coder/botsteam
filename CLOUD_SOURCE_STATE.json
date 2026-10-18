@@ -17,5 +17,10 @@
     "w02/integrations e3ac56dfa15f07da8e01db464347ed978b14d682",
     "w02/platform 84e294c3b508de6c3cebbb2c5753029f4b8d6711",
     "w02/staff 151c07b2a835fb09bf0f53e9ecafed64c2819c67"
-  ]
+  ],
+  "recovery": {
+    "from_remote_commit": "e2b3e68f0b3d5c61b3538cb70e4c0888a613a01e",
+    "verified_text_files": 218,
+    "local_graph": "resumed graph after cloud rollback; original graph remains in remote engineering-history.bundle"
+  }
 }

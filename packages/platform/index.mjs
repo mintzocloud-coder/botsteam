@@ -8,17 +8,62 @@ const text=(x,max)=>{if(typeof x!=='string'||!x.trim()||x.length>max)fail(400,'i
 const roles=['owner','admin','member','billing','viewer'];
 const digest=x=>createHash('sha256').update(x).digest('hex');
 const cleanInvite=r=>({id:r.id,revision:r.revision,email:r.body.email,role:r.body.role,expires_at:r.body.expires_at,status:r.body.status});
-/** resolvePrincipal must authenticate server-side. db must offer connect() or a dedicated query connection. */
-export function createPlatformHandler({db,resolvePrincipal,now=()=>new Date(),auth}){
+/** Official Better Auth calls run only after platform connections are released. */
+export function createAccountSessionHandler({db,resolvePrincipal,now=()=>new Date(),auth,allowedOrigins=[]}){
  if(!db||typeof resolvePrincipal!=='function')throw Error('Platform dependencies required');
  return async request=>{
+  const request_id=randomUUID();
+  const envelope=(data,error,status=200)=>Response.json({data,error,request_id,entity_revision:null,observed_at:now().toISOString(),evidence_refs:[]},{status});
+  try{
+   const url=new URL(request.url),path=url.pathname.replace(/\/$/,''),method=request.method;
+   if(!(path==='/api/v1/account/sessions'&&method==='GET')&&!( /^\/api\/v1\/account\/sessions\/[^/]+$/.test(path)&&method==='DELETE'))fail(404,'not_found');
+   const p=await resolvePrincipal(request);if(!p||!uuid(p.user_id)||!uuid(p.organization_id))fail(401,'unauthenticated');
+   if(method==='DELETE'){const origin=request.headers.get('origin');if(origin&&origin!==url.origin&&!allowedOrigins.includes(origin))fail(403,'origin_denied');}
+   if(!auth?.api?.listSessions||(method==='DELETE'&&!auth?.api?.revokeSession))fail(503,'session_service_unavailable');
+   const scoped=async action=>{
+    const c=db.connect?await db.connect():db;let transaction=false;
+    try{
+     await c.query('BEGIN');transaction=true;
+     await c.query("SELECT set_config('app.organization_id',$1,true)",[p.organization_id]);
+     await c.query('SELECT id FROM botsteam.organizations WHERE id=$1 FOR UPDATE',[p.organization_id]);
+     const member=(await c.query('SELECT role FROM botsteam.memberships WHERE organization_id=$1 AND user_id=$2 AND active=true',[p.organization_id,p.user_id])).rows[0];if(!member)fail(403,'membership_denied');
+     if(action)await action(c);
+     await c.query('COMMIT');transaction=false;
+    }catch(e){if(transaction)await c.query('ROLLBACK');throw e;}finally{if(c.release)c.release();}
+   };
+   await scoped();
+   // listSessions authenticates the request cookie; bind its rows to the freshly resolved principal too.
+   const sessions=(await auth.api.listSessions({headers:request.headers})).filter(s=>s.userId===p.user_id);
+   if(method==='GET')return envelope(sessions.map(s=>({id:s.id,created_at:s.createdAt,expires_at:s.expiresAt})),null);
+   const session=sessions.find(s=>s.id===path.split('/').at(-1));if(!session)fail(404,'session_unavailable');
+   if(typeof session.token!=='string'||!session.token)fail(503,'session_service_unavailable');
+   await auth.api.revokeSession({headers:request.headers,body:{token:session.token}});
+   // Audit references are UUIDs; Better Auth session IDs may be arbitrary strings.
+   const hash=digest('platform.session:'+session.id);
+   const resourceId=uuid(session.id)?session.id:`${hash.slice(0,8)}-${hash.slice(8,12)}-${hash.slice(12,16)}-${hash.slice(16,20)}-${hash.slice(20,32)}`;
+   await scoped(async c=>{
+    await c.query('INSERT INTO botsteam.platform_audit(id,organization_id,actor_id,action,resource_id,revision) VALUES($1,$2,$3,$4,$5,$6)',[randomUUID(),p.organization_id,p.user_id,'platform.session.revoked',resourceId,1]);
+    await c.query('INSERT INTO botsteam.outbox(id,organization_id,event_type,payload,created_by) VALUES($1,$2,$3,$4,$5)',[randomUUID(),p.organization_id,'platform.session.revoked',JSON.stringify({resource_id:resourceId,revision:1}),p.user_id]);
+   });
+   return envelope({revoked:true},null);
+  }catch(e){return envelope(null,{code:e.code&&e.status?e.code:'internal_error'},e.status??500);}
+ };
+}
+
+/** resolvePrincipal must authenticate server-side. db must offer connect() or a dedicated query connection. */
+export function createPlatformHandler({db,resolvePrincipal,now=()=>new Date(),auth,allowedOrigins=[]}){
+ if(!db||typeof resolvePrincipal!=='function')throw Error('Platform dependencies required');
+ const accountSessions=createAccountSessionHandler({db,resolvePrincipal,now,auth,allowedOrigins});
+ return async request=>{
+  const route=new URL(request.url).pathname.replace(/\/$/,'');
+  if((route==='/api/v1/account/sessions'&&request.method==='GET')||(/^\/api\/v1\/account\/sessions\/[^/]+$/.test(route)&&request.method==='DELETE'))return accountSessions(request);
   const request_id=randomUUID();let c,transaction=false;
   const envelope=(data,error,status=200,revision=null)=>Response.json({data,error,request_id,entity_revision:revision,observed_at:now().toISOString(),evidence_refs:[]},{status});
   try{
    const url=new URL(request.url),path=url.pathname.replace(/\/$/,''),method=request.method;
    if(!path.startsWith('/api/v1/'))return envelope(null,{code:'not_found'},404);
    const p=await resolvePrincipal(request);if(!p||!uuid(p.user_id)||!uuid(p.organization_id))fail(401,'unauthenticated');
-   if(!['GET','HEAD'].includes(method)){const origin=request.headers.get('origin');if(origin&&origin!==url.origin)fail(403,'origin_denied');}
+   if(!['GET','HEAD'].includes(method)){const origin=request.headers.get('origin');if(origin&&origin!==url.origin&&!allowedOrigins.includes(origin))fail(403,'origin_denied');}
    c=db.connect?await db.connect():db;await c.query('BEGIN');transaction=true;
    await c.query("SELECT set_config('app.organization_id',$1,true)",[p.organization_id]);
    // Serialize membership mutations and authority checks to prevent last-owner races.
@@ -36,8 +81,6 @@ export function createPlatformHandler({db,resolvePrincipal,now=()=>new Date(),au
    else if(/^\/api\/v1\/team\/invites\/[^/]+$/.test(path)&&method==='POST'){const id=path.split('/').at(-1);const r=(await records('invite')).find(r=>r.id===id);if(!r||r.body.status!=='pending'||Date.parse(r.body.expires_at)<=now().getTime())fail(404,'invite_unavailable');if(p.email_verified!==true||typeof p.email!=='string'||p.email.toLowerCase()!==r.body.email)fail(403,'invite_identity_denied');const hash=digest(text(body.nonce,100));if(!timingSafeEqual(Buffer.from(hash),Buffer.from(r.body.nonce_hash)))fail(403,'invite_nonce_denied');await c.query('INSERT INTO botsteam.memberships(id,organization_id,user_id,role,created_by) VALUES($1,$2,$3,$4,$3) ON CONFLICT(organization_id,user_id) DO UPDATE SET active=true,revision=botsteam.memberships.revision+1',[randomUUID(),p.organization_id,p.user_id,r.body.role]);body.revision=r.revision;await update(r,{...r.body,status:'accepted',nonce_hash:null});data={accepted:true};}
    else if(/^\/api\/v1\/team\/members\/[^/]+$/.test(path)&&method==='PATCH'){admin();const id=path.split('/').at(-1);const r=(await c.query('SELECT id,role,active,revision FROM botsteam.memberships WHERE organization_id=$1 AND id=$2',[p.organization_id,uuid(id)?id:null])).rows[0];if(!r)fail(404,'member_unavailable');if(Number(r.revision)!==body.revision)fail(409,'revision_conflict');const role=body.role??r.role,active=body.active??r.active;if(!roles.includes(role)||typeof active!=='boolean')fail(400,'invalid_member');if((r.role==='owner'||role==='owner')&&membership.role!=='owner')fail(403,'owner_required');if(r.role==='owner'&&r.active&&(role!=='owner'||!active)){const owners=(await c.query("SELECT id FROM botsteam.memberships WHERE organization_id=$1 AND role='owner' AND active=true",[p.organization_id])).rows;if(owners.length<=1)fail(409,'last_owner');}data=(await c.query('UPDATE botsteam.memberships SET role=$3,active=$4,revision=revision+1 WHERE organization_id=$1 AND id=$2 RETURNING id,user_id,role,active,revision',[p.organization_id,id,role,active])).rows[0];await audit('platform.membership.updated',id,Number(data.revision));}
    else if(['/api/v1/context','/api/v1/settings'].includes(path)&&['GET','PUT'].includes(method)){const kind=path.split('/').at(-1),r=(await records(kind))[0];if(method==='GET')data=r?{id:r.id,revision:r.revision,...r.body}:{revision:0,...(kind==='context'?{profile:{},goals:[],facts:[]}:{timezone:'Asia/Kolkata',locale:'en-IN',notifications:{in_app:true,email:false}})};else{admin();let value;if(kind==='context'){if(!body.profile||typeof body.profile!=='object'||Array.isArray(body.profile)||!Array.isArray(body.goals)||!Array.isArray(body.facts))fail(400,'invalid_context');const allowed=['name','industry','description','website'];const profile={};for(const k of allowed)if(body.profile[k]!==undefined)profile[k]=text(body.profile[k],2000);value={profile,goals:body.goals.map(g=>text(g,1000)),facts:body.facts.map(f=>({id:text(f.id,100),text:text(f.text,2000),source:text(f.source,1000),confirmed:f.confirmed===true,confirmed_by:p.user_id,confirmed_at:now().toISOString()}))};if(value.facts.some(f=>!f.confirmed))fail(400,'unconfirmed_fact');for(const old of r?.body.facts??[]){const next=value.facts.find(f=>f.id===old.id);if(next&&next.text===old.text&&next.source===old.source)Object.assign(next,old);}}else{try{new Intl.DateTimeFormat('en',{timeZone:body.timezone});}catch{fail(400,'invalid_timezone');}if(!['en','hi','gu','en-IN','hi-IN','gu-IN'].includes(body.locale))fail(400,'invalid_locale');if(typeof body.notifications?.in_app!=='boolean'||typeof body.notifications?.email!=='boolean')fail(400,'invalid_preferences');value={timezone:text(body.timezone,80),locale:text(body.locale,32),notifications:{in_app:body.notifications?.in_app===true,email:body.notifications?.email===true}};}if(!r&&body.revision!==0)fail(409,'revision_conflict');data=r?await update(r,value):await insert(kind,value);}revision=data.revision;}
-   else if(path==='/api/v1/account/sessions'&&method==='GET'){if(!auth?.api?.listSessions)fail(503,'session_service_unavailable');const sessions=await auth.api.listSessions({headers:request.headers});data=sessions.map(s=>({id:s.id,created_at:s.createdAt,expires_at:s.expiresAt}));}
-   else if(/^\/api\/v1\/account\/sessions\/[^/]+$/.test(path)&&method==='DELETE'){if(!auth?.api?.listSessions||!auth?.api?.revokeSession)fail(503,'session_service_unavailable');const sessions=await auth.api.listSessions({headers:request.headers});const session=sessions.find(s=>s.id===path.split('/').at(-1));if(!session)fail(404,'session_unavailable');await auth.api.revokeSession({headers:request.headers,body:{token:session.token}});await audit('platform.session.revoked',session.id,1);data={revoked:true};}
    else if(path==='/api/v1/team/owner-transfer'&&method==='POST'){if(membership?.role!=='owner')fail(403,'owner_required');if(!uuid(body.target_member_id))fail(400,'invalid_member');const target=(await c.query('SELECT id,user_id FROM botsteam.memberships WHERE organization_id=$1 AND id=$2 AND active=true',[p.organization_id,body.target_member_id])).rows[0];if(!target||target.user_id===p.user_id)fail(400,'invalid_target');const nonce=randomBytes(32).toString('base64url');const r=await insert('owner_transfer',{target_member_id:target.id,initiator:p.user_id,nonce_hash:digest(nonce),status:'pending',expires_at:new Date(now().getTime()+300000).toISOString()});data={id:r.id,revision:1,target_member_id:target.id,confirmation:'TRANSFER OWNERSHIP',nonce,expires_at:r.expires_at};}
    else if(/^\/api\/v1\/team\/owner-transfer\/[^/]+$/.test(path)&&method==='POST'){if(membership?.role!=='owner')fail(403,'owner_required');const r=(await records('owner_transfer')).find(r=>r.id===path.split('/').at(-1));if(!r||r.body.status!=='pending'||r.body.initiator!==p.user_id||Date.parse(r.body.expires_at)<=now().getTime())fail(409,'transfer_unavailable');if(body.confirmation!=='TRANSFER OWNERSHIP'||digest(text(body.nonce,100))!==r.body.nonce_hash)fail(403,'confirmation_denied');const target=(await c.query('SELECT id FROM botsteam.memberships WHERE organization_id=$1 AND id=$2 AND active=true',[p.organization_id,r.body.target_member_id])).rows[0];if(!target)fail(409,'target_unavailable');await c.query("UPDATE botsteam.memberships SET role='owner',revision=revision+1 WHERE organization_id=$1 AND id=$2",[p.organization_id,target.id]);await c.query("UPDATE botsteam.memberships SET role='admin',revision=revision+1 WHERE organization_id=$1 AND user_id=$2",[p.organization_id,p.user_id]);data=await update(r,{...r.body,status:'completed',nonce_hash:null});}
    else if(path==='/api/v1/account/data-requests'&&method==='GET')data=(await records('data_request')).filter(r=>r.body.requested_by===p.user_id).map(r=>({id:r.id,revision:r.revision,...r.body}));

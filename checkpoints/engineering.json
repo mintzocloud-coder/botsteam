@@ -1,7 +1,7 @@
 {
   "project": "BotsTeam 2.0",
   "checkpoint_schema": 2,
-  "recorded_at_utc": "2026-10-18T12:06:08.821428+00:00",
+  "recorded_at_utc": "2026-10-18T17:29:55.308632+00:00",
   "status": "PHASE_A_CODING_IN_PROGRESS",
   "scope": {
     "functional_modules": 96,
@@ -127,5 +127,35 @@
     "verdict": "No important or critical exploitable findings in reviewed coordinator auth/origin/runtime/task replay scope",
     "limits": "No production or full-scope readiness claim"
   },
-  "phase_order": "Complete functional implementation first; targeted diagnostics only until full code freeze"
+  "phase_order": "Complete functional implementation first; targeted diagnostics only until full code freeze",
+  "resume_2026_10_18": {
+    "recovered_remote_commit": "e2b3e68f0b3d5c61b3538cb70e4c0888a613a01e",
+    "source_hashes_matched": 218,
+    "historical_bundle": "engineering-history.bundle retained remotely; binary connector recovery unavailable",
+    "phase": "A",
+    "implemented_this_session": [
+      "shared customer domain runtime and hash guarded migrations",
+      "authoritative memberships shared across task and domain APIs",
+      "isolated admin runtime opt-in",
+      "account auth transaction isolation",
+      "commerce central intent translator",
+      "worker approval reference resolution",
+      "separate admin bridge and native API client"
+    ],
+    "targeted_runtime_checks": [
+      "official sign-in organization task revoke passed",
+      "official sign-in context thread message durabletask catalog sessions tenant denial origin denial owner protection passed"
+    ],
+    "open_blockers": [
+      "OAuth official schema runtime composition pending",
+      "commerce publishing trusted connector contract and dispatch adapter pending",
+      "worker central decision resolver/outbox binding pending",
+      "native device and live integration evidence pending"
+    ],
+    "next_tasks": [
+      "integrate official OAuth schema and customer runtime",
+      "wire central approval decisions to workflow outbox",
+      "connect published integration registry to trusted commerce contract"
+    ]
+  }
 }
