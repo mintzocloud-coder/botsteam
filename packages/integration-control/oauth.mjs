@@ -33,7 +33,7 @@ export function createIntegrationOAuth({database,baseURL,secret,trustedOrigins,r
  const origin=new URL(baseURL);const target=new URL(resource);
  const allowedURL=url=>url.protocol==='https:'||(allowLoopbackDevelopment===true&&url.protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(url.hostname));
  if(!database||typeof secret!=='string'||secret.length<32||!trustedOrigins?.includes(origin.origin)||!allowedURL(origin)||!allowedURL(target)||!Array.isArray(scopes)||!scopes.length||!scopes.every(s=>typeof s==='string'&&s.length)||!grantStore?.resolve)throw Error('OAuth configuration incomplete');
- const plugin=oauthProvider({loginPage,consentPage,scopes,resources:[{identifier:resource,allowedScopes:scopes,accessTokenTtl:300}],grantTypes:['authorization_code'],accessTokenExpiresIn:300,allowDynamicClientRegistration:false,allowUnauthenticatedClientRegistration:false,clientPrivileges:authorizeClientManagement,resourcePrivileges:authorizeClientManagement,
+ const plugin=oauthProvider({loginPage,consentPage,scopes,resources:[{identifier:resource,allowedScopes:scopes,accessTokenTtl:300}],grantTypes:['authorization_code'],accessTokenExpiresIn:300,allowDynamicClientRegistration:false,allowPublicClientPrelogin:true,allowUnauthenticatedClientRegistration:false,clientPrivileges:authorizeClientManagement,resourcePrivileges:authorizeClientManagement,
   customAccessTokenClaims:async({user,scopes:requested,resources,metadata})=>{
    if(resources?.length!==1||resources[0]!==resource)denied();
    const g=await grantStore.resolve({organization_id:metadata?.organization_id,id:metadata?.grant_id,user_id:user?.id,client_id:metadata?.bound_client_id,resource,scopes:requested});if(!g)denied();
@@ -42,7 +42,7 @@ export function createIntegrationOAuth({database,baseURL,secret,trustedOrigins,r
  const auth=betterAuth({database,baseURL,secret,trustedOrigins,emailAndPassword:{enabled:emailAndPassword},session:{cookieCache:{enabled:false}},advanced:{cookiePrefix:'botsteam-customer',database:{generateId:'uuid'},useSecureCookies:origin.protocol==='https:'},plugins:[jwt(),twoFactor({issuer:'BotsTeam',skipVerificationOnEnable:false}),plugin]});
  // Client management is a server-only provisioning operation. Do not expose these
  // HTTP routes even if an application later adds an admin plugin.
- const handler=request=>/\/(?:admin\/)?oauth2\/(?:.*client|register|.*resource)/.test(new URL(request.url).pathname)?Promise.resolve(new Response(null,{status:404})):auth.handler(request);
+ const handler=request=>{const path=new URL(request.url).pathname;if(path.endsWith('/oauth2/public-client-prelogin')&&request.method==='POST')return auth.handler(request);return /\/(?:admin\/)?oauth2\/(?:.*client|register|.*resource)/.test(path)?Promise.resolve(new Response(null,{status:404})):auth.handler(request);};
  return {auth,handler,authorizationServerMetadata:oauthProviderAuthServerMetadata(auth),protectedResourceMetadata:()=>Response.json({resource,authorization_servers:[baseURL.replace(/\/$/,'')],scopes_supported:scopes,bearer_methods_supported:['header']}),providerPlugin:plugin};
 }
 /** keySet is a trusted jose JWKS resolver (e.g. createRemoteJWKSet pinned to this AS).

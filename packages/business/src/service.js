@@ -6,7 +6,7 @@ const response=(status,error)=>new Response(JSON.stringify({error}),{status,head
  * factory(principal). It must expose BusinessRepository's authenticated identity checks.
  * Per-request fresh workspaces prevent failed/conflicting requests from leaking mutations.
  */
-export function createBusinessService({repository,resolvePrincipal,resolveSource,allowedOrigins=[],maxBytes=65536,maxSnapshotBytes=10485760,clock=()=>new Date()}){
+export function createBusinessService({repository,resolvePrincipal,resolveSource,resolveRecordSource,allowedOrigins=[],maxBytes=65536,maxSnapshotBytes=10485760,clock=()=>new Date()}){
   if(!repository||typeof resolvePrincipal!=='function'||typeof resolveSource!=='function')throw Error('Authenticated repository and resolvers required');
   if(!Number.isSafeInteger(maxSnapshotBytes)||maxSnapshotBytes<1)throw Error('Invalid snapshot limit');
   return async request=>{
@@ -19,7 +19,7 @@ export function createBusinessService({repository,resolvePrincipal,resolveSource
     try{
       const state=await repo.read(STATE_ID);
       const workspace=new BusinessWorkspace({tenantId:principal.tenantId,clock,...(state?{snapshot:state.payload.snapshot}:{})});
-      const handler=createBusinessHttpHandler({authenticate:async()=>principal,resolveWorkspace:()=>workspace,resolveSource,maxBytes,allowedOrigins});
+      const handler=createBusinessHttpHandler({authenticate:async()=>principal,resolveWorkspace:()=>workspace,resolveSource,resolveRecordSource,maxBytes,allowedOrigins});
       const result=await handler(request);
       if(!mutating||result.status>=300)return result;
       const snapshot=workspace.snapshot();

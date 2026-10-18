@@ -27,6 +27,7 @@ export function createStaffManagementHandler({db,resolvePrincipal,resolvePolicy,
  if(!policy||policy.canGovernStaff!==true||!strings(policy.allowedTools)||!Number.isSafeInteger(policy.budgetLimit)||policy.budgetLimit<=0||!Number.isSafeInteger(policy.capacityLimit)||policy.capacityLimit<0)fail(403,'STAFF_POLICY_REQUIRED','Explicit staff authority and limits required');
  const rows=async(sql,args)=>(await tx.query(sql,args)).rows;
  if(request.method==='GET'&&!id)return reply(await rows('SELECT * FROM bt_workforce_staff WHERE organization_id=$1 AND actor_id=$2 ORDER BY created_at,id',[p.organization_id,p.user_id]));
+ if(request.method==='GET'&&id==='templates'&&!action){const catalog=typeof resolveRegistry==='function'?await resolveRegistry(p,tx):[];return reply((Array.isArray(catalog)?catalog:[]).filter(t=>t.published===true).map(t=>({id:t.id,version:t.version,name:t.name??t.id,tools:t.tools,outputSchema:t.outputSchema})));}
  if(request.method!=='POST')fail(405,'METHOD_NOT_ALLOWED','Unsupported staff operation');
  await tx.query('INSERT INTO bt_workforce_locks(organization_id) VALUES($1) ON CONFLICT DO NOTHING',[p.organization_id]);await tx.query('SELECT organization_id FROM bt_workforce_locks WHERE organization_id=$1 FOR UPDATE',[p.organization_id]);
  const registry=typeof resolveRegistry==='function'?await resolveRegistry(p,tx):null;

@@ -6,17 +6,20 @@ import {parseStrict} from '../../packages/policy/index.mjs';
 import {createApi} from './index.mjs';
 import {createBillingHandler} from '../../packages/billing/lifecycle.mjs';
 import {createVerifiedSlotBinder} from '../../packages/integration-control/slots.mjs';
-import {readEntitlements} from '../../packages/billing/index.mjs';
+import {readEntitlementsInTransaction} from '../../packages/billing/index.mjs';
 import {createPublishedCommerceOptions} from './commerce-runtime.mjs';
 import {createFixtureOAuthIdentity} from '../../packages/integration-control/fixture-oauth.mjs';
 import {createOAuthGrantStore} from '../../packages/integration-control/oauth.mjs';
+import {createAdminReadModels} from '../../packages/admin/read-models.mjs';
+import {createWorkforceResolvers} from '../../packages/admin/workforce-resolvers.mjs';
+import {createCustomerMcpService} from '../gateway/customer-mcp.js';
 import {createPublishedRegistryResolver} from '../../packages/admin/published-registry.mjs';
 import {createTelegramFetchIngestion} from '../../packages/commerce/src/telegram-fetch.js';
 import {createDevelopmentAdminRuntime} from './admin-runtime.mjs';
 import {migrateDomains,createDomainRouter,toFetchRequest,sendFetchResponse} from './domain-runtime.mjs';import {PostgresTaskRepository,taskMigration} from './task-repository.mjs';
 /** Runnable cloud-development composition. DB owner role and fixture entitlements
  * are expressly NOT a production auth, billing, DB-role or deployment proof. */
-export async function createDevelopmentRuntime({dataDir,baseURL,secret,fixtureAiStaff=false,trustedWebOrigins=[],adminOptions,resolveIntegrationAdapter,bindVerifiedSlot,telegramOptions,oauthOptions,workforceOptions={},billingOptions={},commerceOptions={}}){
+export async function createDevelopmentRuntime({dataDir,baseURL,secret,fixtureAiStaff=false,trustedWebOrigins=[],adminOptions,resolveIntegrationAdapter,bindVerifiedSlot,telegramOptions,oauthOptions,workforceOptions={},billingOptions={},commerceOptions={},mcpOptions}){
  const origin=new URL(baseURL).origin;const trustedOrigins=[origin,...trustedWebOrigins];for(const value of trustedOrigins){const u=new URL(value);if(u.origin!==value||!['http:','https:'].includes(u.protocol))throw Error('Invalid trusted web origin');}
  if(!['localhost','127.0.0.1','[::1]'].includes(new URL(baseURL).hostname))throw Error('Development runtime is loopback only');
  const identity=await createFixturePostgresIdentity({dataDir,baseURL,secret,trustedOrigins,emailAndPassword:true});const db=identity.client;
@@ -30,16 +33,19 @@ export async function createDevelopmentRuntime({dataDir,baseURL,secret,fixtureAi
  const resolve=createApiSessionResolver({auth:identity.auth,
  membershipLookup:async({organizationId,userId})=>{const row=(await db.query('SELECT * FROM botsteam.memberships WHERE organization_id=$1 AND user_id=$2 AND active=true',[organizationId,userId])).rows[0];return row?{organizationId:row.organization_id,userId:row.user_id,role:row.role,active:row.active}:null;},
  defaultOrganizationLookup:async({userId})=>(await db.query('SELECT organization_id FROM botsteam.memberships WHERE user_id=$1 AND active=true ORDER BY organization_id LIMIT 1',[userId])).rows[0]?.organization_id,
- entitlementLookup:async()=>fixtureAiStaff?['ai-staff']:[]});
- const admin=adminOptions?await createDevelopmentAdminRuntime({...adminOptions,baseURL,customerSecret:secret,customerDataDir:dataDir,trustedWebOrigins}):null;
+ entitlementLookup:async({organizationId})=>fixtureAiStaff?['ai-staff']:db.transaction(async tx=>{await tx.query("SELECT set_config('app.organization_id',$1,true)",[organizationId]);return (await readEntitlementsInTransaction(tx,organizationId)).productRights;})});
+ const admin=adminOptions?await createDevelopmentAdminRuntime({...createAdminReadModels({customerDb:{query:(...args)=>db.transaction(tx=>tx.query(...args))}}),...adminOptions,baseURL,customerSecret:secret,customerDataDir:dataDir,trustedWebOrigins}):null;
  const registry=admin?createPublishedRegistryResolver({db:admin.db,resolveAdapter:resolveIntegrationAdapter}):null;
+ const workforce=admin?createWorkforceResolvers({adminDb:admin.db}):{};
+ const mcp=mcpOptions?createCustomerMcpService(mcpOptions):null;
  const telegram=telegramOptions?createTelegramFetchIngestion({...telegramOptions,db}):null;
  const billingWebhook=createBillingHandler({...billingOptions,db,resolvePrincipal:async()=>null});
- const domain=createDomainRouter({workforceOptions,billingOptions,bindVerifiedSlot:bindVerifiedSlot??createVerifiedSlotBinder({loadEntitlements:readEntitlements}),resolveInviteIdentity:async request=>{const organization_id=request.headers.get('x-organization-id');if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(organization_id??''))return null;const session=await identity.auth.api.getSession({headers:request.headers,query:{disableCookieCache:true}});return session?.user?.id?{user_id:session.user.id,email:session.user.email,email_verified:session.user.emailVerified===true,organization_id:organization_id.toLowerCase(),memberships:[],product_rights:[],capabilities:[]}:null;},commerceOptions:{...(registry&&resolveIntegrationAdapter?createPublishedCommerceOptions({registry,resolveAdapter:resolveIntegrationAdapter}):{}),...commerceOptions},integrationRegistry:registry?registry.integrationRegistry:[],db,auth:identity.auth,allowedOrigins:trustedOrigins,resolveSession:request=>resolve({headers:Object.fromEntries(request.headers)})});
+ const domain=createDomainRouter({workforceOptions:{...workforce,...workforceOptions},billingOptions,bindVerifiedSlot:bindVerifiedSlot??createVerifiedSlotBinder({loadEntitlements:readEntitlementsInTransaction}),resolveInviteIdentity:async request=>{const organization_id=request.headers.get('x-organization-id');if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(organization_id??''))return null;const session=await identity.auth.api.getSession({headers:request.headers,query:{disableCookieCache:true}});return session?.user?.id?{user_id:session.user.id,email:session.user.email,email_verified:session.user.emailVerified===true,organization_id:organization_id.toLowerCase(),memberships:[],product_rights:[],capabilities:[]}:null;},commerceOptions:{...(registry&&resolveIntegrationAdapter?createPublishedCommerceOptions({registry,resolveAdapter:resolveIntegrationAdapter}):{}),...commerceOptions},integrationRegistry:registry?registry.integrationRegistry:[],db,auth:identity.auth,allowedOrigins:trustedOrigins,resolveSession:request=>resolve({headers:Object.fromEntries(request.headers)})});
  const api=createApi({sessionResolver:resolve,repository});const authHandler=toNodeHandler(identity.auth);
  const server=createServer(async(req,res)=>{
  try{const path=new URL(req.url,origin).pathname;
  if(admin&&await admin.nodeHandler(req,res))return;
+ if(mcp&&(path===new URL(mcpOptions.resource).pathname||path==='/.well-known/oauth-protected-resource'+new URL(mcpOptions.resource).pathname))return sendFetchResponse(await mcp(await toFetchRequest(req,new URL(mcpOptions.resource).origin)),res);
  if(path==='/api/v1/billing/webhooks/invoices')return sendFetchResponse(await billingWebhook(await toFetchRequest(req,origin)),res);
  if(telegram&&path.startsWith('/webhooks/telegram/'))return sendFetchResponse(await telegram.fetch(await toFetchRequest(req,origin)),res);
  if(oauth&&path==='/.well-known/oauth-authorization-server/api/auth')return sendFetchResponse(await oauth.authorizationServerMetadata(await toFetchRequest(req,origin)),res);
@@ -60,5 +66,5 @@ export async function createDevelopmentRuntime({dataDir,baseURL,secret,fixtureAi
  api.emit('request',req,res);
  }catch{if(!res.headersSent)res.writeHead(500,{'content-type':'application/json'});res.end('{"error":{"code":"INTERNAL_ERROR","message":"Request could not be completed"}}');}
  });
- return {server,auth:identity.auth,repository,db,admin,registry,telegram,oauth,close:async()=>{await admin?.close();await identity.close();}};
+ return {server,auth:identity.auth,repository,db,admin,registry,telegram,oauth,mcp,close:async()=>{await admin?.close();await identity.close();}};
 }

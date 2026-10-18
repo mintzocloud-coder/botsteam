@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "project": "BotsTeam 2.0",
+  "phase": "A_FUNCTIONAL_IMPLEMENTATION_IN_PROGRESS",
+  "recorded_at": "2026-10-18T23:27:07.069778+00:00",
+  "canonical_base": "184139e37ef4b7ffa409dcc2533429f0548c41b2",
+  "local_source_head": "77e25390a8b8f3590e2bcd2d5b1884d5c100abbd",
+  "full_product_complete": false,
+  "full_modules_acceptance_verified": 0,
+  "scope": {
+    "modules": 96,
+    "master_e2e": 60,
+    "ux": 114,
+    "dep_gates": "DEP-01 through DEP-10 preserved"
+  },
+  "implemented_batches": [
+    "official customer/admin/OAuth TOTP with encrypted secrets and one-use backup codes",
+    "fresh five-minute session-bound MFA required on admin writes",
+    "durable CRM create/update/archive with separate command grants and original source validation",
+    "support/campaign/office draft revisions and typed read models",
+    "persisted staff policy/templates activation/reuse/retirement and proposed delegation",
+    "verified invoice event projection with immutable audit",
+    "grounded listing drafts, typed pricing/returns and evidence-backed report insights",
+    "immutable verified connection-to-slot allocation and authenticated read-only MCP composition",
+    "signed OAuth login/consent and password recovery screens",
+    "hostable nonfixture API runtime and retry-safe persisted organization directory",
+    "admin customer/subscription/queue read models"
+  ],
+  "targeted_diagnostics_passed": [
+    "official TOTP and recovery code single-use database flow",
+    "admin HTTP MFA-gated writes and restart containment",
+    "HTTP customer CRM exact-source-create and fresh-command edit",
+    "HTTP published staff activation/reuse/retirement/revocation",
+    "signed JWT MCP current grant/slot/membership checks",
+    "invoice signature/amount/sequence/idempotency checks",
+    "host runtime scoped membership and live entitlement reader",
+    "organization pending-index recovery and validated HTTP creation",
+    "web/native compilation and focused auth/OAuth/CRM proxy tests"
+  ],
+  "phase_b_comprehensive_campaign": "NOT_STARTED_PENDING_FUNCTIONAL_FREEZE",
+  "pending_current_work": [
+    "durable delegated read/draft skill execution",
+    "personal export runtime surface and encrypted store configuration",
+    "remaining native device, live voice, integration authorization and production recovery proof"
+  ],
+  "blocked_evidence": [
+    "live provider/marketplace credentials and authorized integration proofs",
+    "production nonowner DB roles, vault, mail/object storage delivery proof",
+    "Windows/Android device builds and real browser/device acceptance",
+    "unresolved moderate transitive dependency advisories from prior audit"
+  ],
+  "continuity": "GitHub main is canonical; each verified code batch uploaded with non-force expected-head lease. No unattended continuation claimed."
+}

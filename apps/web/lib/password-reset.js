@@ -1,0 +1,1 @@
+export function resetTokenFromSearch(search){const params=new URLSearchParams(search);const token=params.get('token');if(params.has('error')||params.getAll('token').length!==1||!token||token.length>1024||/[\u0000-\u0020]/.test(token))throw Error('This reset link is missing, invalid or expired. Request a fresh link.');return token;}

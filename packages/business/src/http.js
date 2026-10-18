@@ -30,7 +30,7 @@ function leadCsv(csv){
  * authenticate must validate credentials/CSRF as applicable; never use posted tenant/scopes.
  * resolveSource must load a persisted source grant for the authenticated principal.
  */
-export function createBusinessHttpHandler({authenticate,resolveWorkspace,resolveSource,maxBytes=65536,allowedOrigins=[]}){
+export function createBusinessHttpHandler({authenticate,resolveWorkspace,resolveSource,resolveRecordSource,maxBytes=65536,allowedOrigins=[]}){
   if([authenticate,resolveWorkspace,resolveSource].some(fn=>typeof fn!=='function'))throw Error('Server authentication/workspace/source resolvers required');
   if(!Number.isSafeInteger(maxBytes)||maxBytes<1||maxBytes>1048576)throw Error('Invalid request limit');
   return async request=>{
@@ -45,11 +45,13 @@ export function createBusinessHttpHandler({authenticate,resolveWorkspace,resolve
       const exporting=request.method==='GET'&&/^\/business\/export\/[a-zA-Z0-9-]+$/.test(path);
       const resourceKinds={campaigns:'marketing.campaign',support:'support.response',office:'office.draft',finance:'finance.report',industry:'industry.workflow',records:null};
       const segments=path.startsWith('/business/')?path.slice(10).split('/'):[];
+      if(segments[0]==='records'&&segments.length>=2&&Object.hasOwn(resourceKinds,segments[1])&&segments[1]!=='records')segments.shift();
+      const recordWrite=request.method==='POST'&&segments.length===3&&segments[2]==='update'&&['campaigns','support','office'].includes(segments[0]);
       const reading=request.method==='GET'&&(segments[0]==='leads'||Object.hasOwn(resourceKinds,segments[0]))&&segments.length<=2;
       const leadWrite=request.method==='POST'&&segments[0]==='leads'&&(segments.length===1||(segments.length===3&&['update','archive'].includes(segments[2])));
       const routes=['leads/plan','leads/import','campaign','support','office','finance','industry'];
       const route=path.startsWith('/business/')?path.slice(10):'';
-      if(!exporting&&!reading&&!leadWrite&&(!routes.includes(route)||request.method!=='POST'))throw new HttpError(404,'Route unavailable');
+      if(!exporting&&!reading&&!leadWrite&&!recordWrite&&(!routes.includes(route)||request.method!=='POST'))throw new HttpError(404,'Route unavailable');
       const permission=exporting||reading?'business:read':'business:write';
       if(!principal.scopes?.includes(permission)||!principal.productRights?.includes('ai-staff'))throw new HttpError(403,'Permission denied');
       const workspace=await resolveWorkspace(principal);
@@ -62,8 +64,14 @@ export function createBusinessHttpHandler({authenticate,resolveWorkspace,resolve
       const contentHash=createHash('sha256').update(JSON.stringify(sourcePayload)??'null').digest('hex');
       const source=await resolveSource(principal,body.sourceId,{operation:route,contentHash});
       if(source?.authorized!==true||source.id!==body.sourceId||source.contentHash!==contentHash||(source.tenantId&&source.tenantId!==principal.tenantId))throw new HttpError(403,'Source denied');
+      let recordSource;
+      if(recordWrite||(leadWrite&&segments.length===3)){
+        let existing;try{existing=recordWrite?workspace.read(segments[1],principal.tenantId):workspace.lead(segments[1],principal.tenantId);}catch{throw new HttpError(404,'Record unavailable');}
+        if(resolveRecordSource){recordSource=await resolveRecordSource(principal,{id:existing.source.id,revision:existing.source.revision});if(recordSource?.authorized!==true||recordSource.id!==existing.source.id||recordSource.revision!==existing.source.revision||(recordSource.tenantId&&recordSource.tenantId!==principal.tenantId))throw new HttpError(403,'Record source denied');}
+      }
       let result;
-      if(leadWrite){try{result=segments.length===1?workspace.createLead(source,body.input):workspace.updateLead(source,segments[1],body.input?.expectedRevision,segments[2]==='archive'?{archived:true}:body.input?.changes);}catch(error){if(/stale version/.test(error.message))throw new HttpError(409,'Lead changed; reload and retry');if(/source denied/i.test(error.message))throw new HttpError(403,'Lead source denied');throw error;}}
+      if(recordWrite){try{result=workspace.updateRecord(source,segments[1],body.input?.expectedRevision,body.input?.changes,resourceKinds[segments[0]],recordSource);}catch(error){if(/stale version/.test(error.message))throw new HttpError(409,'Record changed; reload and retry');if(/source denied/i.test(error.message))throw new HttpError(403,'Record source denied');throw error;}}
+      else if(leadWrite){try{result=segments.length===1?workspace.createLead(source,body.input):workspace.updateLead(source,segments[1],body.input?.expectedRevision,segments[2]==='archive'?{archived:true}:body.input?.changes,recordSource);}catch(error){if(/stale version/.test(error.message))throw new HttpError(409,'Lead changed; reload and retry');if(/source denied/i.test(error.message))throw new HttpError(403,'Lead source denied');throw error;}}
       else if(route==='leads/import')result=workspace.importLeads(source,leadCsv(body.csv));
       else if(route==='leads/plan'){const lead=workspace.lead(body.input.recordId,principal.tenantId);if(lead.source.id!==source.id||lead.source.revision!==source.revision)throw new HttpError(403,'Lead source denied');result=workspace.planLead(body.input.recordId,body.input.expectedRevision,body.input.changes);}
       else if(route==='support')result=workspace.support(source,body.input.case,body.input.orders,body.input.policies,{canViewPii:principal.scopes.includes('business:pii')});

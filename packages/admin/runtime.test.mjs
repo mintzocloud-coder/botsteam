@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createOTP} from '@better-auth/utils/otp';
+import {base32} from '@better-auth/utils/base32';
 
 test('isolated runtime mounts official auth, blocks signup and cross-origin writes, and enforces containment',async()=>{
  const {createDevelopmentAdminRuntime}=await import('../../services/api/admin-runtime.mjs');
@@ -9,9 +11,14 @@ test('isolated runtime mounts official auth, blocks signup and cross-origin writ
  assert.equal(await runtime.handle(new Request('http://localhost:4321/api/v1/administrator')),null);
  assert.equal((await call('/api/admin-auth/sign-up/email',{email:'new@fixture.test',password:'Long-password-123456',name:'New'})).ok,false);
  const login=await call('/api/admin-auth/sign-in/email',{email:'operator@fixture.test',password:'Fixture-Password-Long-1234'});assert.equal(login.status,200);
- const cookie=login.headers.getSetCookie().map(x=>x.split(';')[0]).join('; ');assert.match(cookie,/botsteam-super-admin/);
+ let cookie=login.headers.getSetCookie().map(x=>x.split(';')[0]).join('; ');assert.match(cookie,/botsteam-super-admin/);
  assert.equal((await call('/api/v1/admin/session',null,cookie)).status,200);
  assert.equal((await call('/api/v1/admin/operations',{id:'hold'},cookie,'https://evil.test')).status,403);
+ assert.equal((await call('/api/v1/admin/operations',{id:'hold'},cookie)).status,401);
+ const enrollment=await call('/api/admin-auth/two-factor/enable',{password:'Fixture-Password-Long-1234'},cookie);assert.equal(enrollment.status,200);const setup=await enrollment.json();
+ const secret=new TextDecoder().decode(base32.decode(new URL(setup.totpURI).searchParams.get('secret')));const verified=await call('/api/admin-auth/two-factor/verify-totp',{code:await createOTP(secret).totp()},cookie);assert.equal(verified.status,200);
+ cookie=verified.headers.getSetCookie().map(x=>x.split(';')[0]).join('; ');
+ const checked=await(await call('/api/v1/admin/session',null,cookie)).json();assert.equal(checked.mfaRequired,true);assert.equal(checked.mfaFresh,true);
  assert.equal((await call('/api/v1/admin/operations',{id:'hold'},cookie)).status,201);
  assert.equal((await call('/api/v1/admin/operations/hold/contain',{expectedVersion:1,scope:'global'},cookie)).status,200);
  await assert.rejects(runtime.assertRuntimeAllowed({organizationId:'tenant'}),/contained/);

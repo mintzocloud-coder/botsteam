@@ -41,6 +41,15 @@ test('official customer auth reaches persisted domain handlers with tenant isola
   assert.equal((await createWorkerApprovalResolver(app.db)({organizationId:principal.organization_id,taskRef:message.task.id,actorId:principal.user_id,approvalRef:frozen.intent_id,decisionRef:decision.decision_id})).approved,true);
 
   r=await call('catalog/products');assert.equal(r.status,200,await r.clone().text());
+  const leadInput={name:'Authorized source lead',email:'lead@example.test'};
+  const sourceResponse=await call('sources','POST',{name:'Lead creation',kind:'manual',content:{input:leadInput}});assert.equal(sourceResponse.status,201);const leadSource=(await sourceResponse.json()).data;
+  const leadResponse=await call('business/leads','POST',{sourceId:leadSource.id,input:leadInput});assert.equal(leadResponse.status,201,await leadResponse.clone().text());const lead=(await leadResponse.json()).data;assert.equal(lead.name,leadInput.name);
+  const updateInput={expectedRevision:lead.revision,changes:{stage:'qualified',assignee:null,dueAt:null}};
+  assert.equal((await call('business/leads/'+lead.id+'/update','POST',{sourceId:leadSource.id,input:updateInput})).status,403);
+  const commandSource=(await(await call('sources','POST',{name:'Lead update',kind:'manual',content:{input:updateInput}})).json()).data;
+  const edit=await call('business/leads/'+lead.id+'/update','POST',{sourceId:commandSource.id,input:updateInput});assert.equal(edit.status,201,await edit.clone().text());const changed=(await edit.json()).data;assert.equal(changed.stage,'qualified');assert.equal(changed.source.id,leadSource.id);
+  assert.equal((await(await call('business/leads/'+lead.id)).json()).data.revision,2);
+
   r=await call('account/sessions');assert.equal(r.status,200,await r.clone().text());assert.ok((await r.json()).data.length);
   assert.equal((await call('context','PUT',{revision:1,profile:{name:'Denied'},goals:[],facts:[]},{origin:'https://untrusted.invalid'})).status,403);
   assert.equal((await call('context','GET',undefined,{'x-organization-id':crypto.randomUUID()})).status,401);

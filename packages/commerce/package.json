@@ -11,6 +11,7 @@
     "./pg-adapter": "./src/pg-adapter.js",
     "./quarantine": "./src/quarantine.js",
     "./grouping": "./src/grouping.js",
+    "./insights": "./src/insights.js",
     "./listing-generator": "./src/listing-generator.js",
     "./workspace": "./src/workspace.js",
     "./publication-queue": "./src/publication-queue.js",

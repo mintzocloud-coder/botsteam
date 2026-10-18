@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {once} from 'node:events';
+import {request as httpRequest} from 'node:http';
+import {createApplicationRuntime} from './application-runtime.mjs';
+const org='00000000-0000-4000-8000-000000000001',other='00000000-0000-4000-8000-000000000002',user='00000000-0000-4000-8000-000000000003';
+test('host composition requires directory and HTTPS, scopes fresh membership and billing',async t=>{
+ let active=true,queries=[],authChecks=0;
+ const tx={query:async(sql,args)=>{queries.push(sql);if(sql.includes('memberships'))return {rows:active&&args[0]===org?[{role:'owner'}]:[]};if(sql.includes('subscriptions'))return {rows:[{price_id:'staff-business-v1',quantity:1}]};return {rows:[]};}};
+ const db={query:tx.query,transaction:async work=>work(tx)};
+ const auth={handler:async()=>new Response('official auth handler'),api:{getSession:async({headers,query})=>{assert.equal(query.disableCookieCache,true);authChecks++;return headers.get('cookie')==='session=test'?{user:{id:user,email:'test@example.invalid'},session:{id:'s',expiresAt:new Date(Date.now()+60000)}}:null;}}};
+ const identityDirectory={defaultOrganization:async({userId})=>{assert.equal(userId,user);return org;},createOrganization:async input=>{assert.equal(input.userId,user);assert.equal(input.idempotencyKey,'stable-key-123');return {id:org,name:input.name,timezone:input.timezone};},listOrganizations:async()=>[{id:org,name:'Allowed'},{id:other,name:'Denied'}]};
+ const options={db,auth,identityDirectory,baseURL:'http://127.0.0.1',allowLoopbackDevelopment:true};
+ assert.throws(()=>createApplicationRuntime({...options,identityDirectory:null}),/BLOCKED_IDENTITY_DIRECTORY/);
+ assert.throws(()=>createApplicationRuntime({...options,allowLoopbackDevelopment:false}),/HTTPS/);
+ const runtime=createApplicationRuntime(options);assert.equal(queries.length,0);assert.equal(runtime.server.listening,false);
+ assert.equal((await runtime.resolveSession({headers:{cookie:'session=test'}})).organization_id,org);
+ assert.equal(await runtime.resolveSession({headers:{cookie:'session=test','x-organization-id':other}}),null);
+ active=false;assert.equal(await runtime.resolveSession({headers:{cookie:'session=test'}}),null);active=true;
+ runtime.server.listen(0,'127.0.0.1');await once(runtime.server,'listening');t.after(()=>runtime.server.close());
+ const url=`http://127.0.0.1:${runtime.server.address().port}`;
+ // Host is server-configured, independent of the test listener's ephemeral port.
+ const headers={Host:'127.0.0.1',Cookie:'session=test'};
+ const fetch=async(url,options={})=>new Promise((resolve,reject)=>{const req=httpRequest(url,options,res=>{const chunks=[];res.on('data',c=>chunks.push(c));res.on('end',()=>resolve(new Response(Buffer.concat(chunks),{status:res.statusCode})));});req.on('error',reject);req.end(options.body);});
+ const response=await fetch(url+'/api/v1/organizations',{headers});assert.equal(response.status,200);assert.deepEqual((await response.json()).data,[{id:org,name:'Allowed'}]);
+ assert.equal((await fetch(url+'/api/v1/organizations',{method:'POST',headers:{...headers,Origin:'https://evil.example'}})).status,403);
+ assert.equal((await fetch(url+'/api/v1/organizations',{headers:{Host:'127.0.0.1'}})).status,401);
+ const post={method:'POST',headers:{...headers,'Content-Type':'application/json','Idempotency-Key':'stable-key-123'},body:JSON.stringify({name:'Business',timezone:'Asia/Kolkata'})};
+ assert.equal((await fetch(url+'/api/v1/organizations',post)).status,201);
+ assert.equal((await fetch(url+'/api/v1/organizations',{...post,body:JSON.stringify({name:'Business',timezone:'Asia/Kolkata',role:'owner'})})).status,400);
+ assert.equal((await fetch(url+'/api/v1/organizations',{...post,body:'x'.repeat(8193)})).status,413);
+ assert.ok(authChecks>=5);assert.equal(queries.some(q=>/CREATE|ALTER|DROP/i.test(q)),false);
+});

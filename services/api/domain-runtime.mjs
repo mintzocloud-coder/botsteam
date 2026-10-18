@@ -1,5 +1,5 @@
 import {readFile} from 'node:fs/promises';
-import {createHash} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 import {assertPrincipal} from '../../packages/contracts/index.mjs';
 import {createPlatformHandler,platformMigration,platformAccountMigration} from '../../packages/platform/index.mjs';
 import {oauthGrantMigration} from '../../packages/integration-control/oauth.mjs';
@@ -83,12 +83,13 @@ export function createDomainRouter({db,resolveSession,resolveInviteIdentity,auth
    else if(kind==='business'){
     const business={authenticated:true,tenantId:p.organization_id,actorId:p.user_id,scopes:p.scopes,productRights:p.product_rights};
     handler=createBusinessService({repository:()=>new BusinessRepository(scoped,()=>({tenantId:business.tenantId,actorId:business.actorId,capabilities:business.scopes})),resolvePrincipal:async()=>business,allowedOrigins,
-     resolveSource:async(_,id,{contentHash})=>{const r=(await scoped.query('SELECT * FROM botsteam.source_grants WHERE organization_id=$1 AND id=$2',[p.organization_id,id])).rows[0];return r&&r.content_hash===contentHash?{authorized:true,id:r.id,revision:r.revision,contentHash:r.content_hash,tenantId:p.organization_id}:null;}});
+     resolveSource:async(_,id,{contentHash})=>{const r=(await scoped.query('SELECT * FROM botsteam.source_grants WHERE organization_id=$1 AND id=$2',[p.organization_id,id])).rows[0];return r&&r.content_hash===contentHash?{authorized:true,id:r.id,revision:r.revision,contentHash:r.content_hash,tenantId:p.organization_id}:null;},resolveRecordSource:async(_,ref)=>{const r=(await scoped.query('SELECT id,revision FROM botsteam.source_grants WHERE organization_id=$1 AND id=$2 AND revision=$3',[p.organization_id,ref.id,ref.revision])).rows[0];return r?{authorized:true,id:r.id,revision:r.revision,tenantId:p.organization_id}:null;}});
     const url=new URL(request.url);url.pathname=url.pathname.replace('/api/v1','');request=new Request(url,request);
    }
    if(!handler)return error(404,'NOT_FOUND');
-   const response=await handler(request)??error(404,'NOT_FOUND');
+   let response=await handler(request)??error(404,'NOT_FOUND');
    if(response.status>=400)throw response;
+   if(response.headers.get('content-type')?.includes('application/json')){const result=await response.clone().json();if(!result||!Object.hasOwn(result,'data'))response=Response.json({data:result,request_id:randomUUID(),observed_at:new Date().toISOString(),evidence_refs:[]},{status:response.status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff'}});}
    return response;
   });}catch(e){return e instanceof Response?e:error(503,'DOMAIN_STORAGE_UNAVAILABLE');}
  };

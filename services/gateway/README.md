@@ -32,3 +32,16 @@ Its `policyVersion` must match the reviewed intent. The injected `observeEffect`
 must use independent provider evidence. Tests exercise real PostgreSQL SQL with
 PGlite and fixture policy/readback adapters; they do not establish live marketplace
 or production authorization integration evidence.
+
+`createCustomerMcpService` in `customer-mcp.js` composes a fixed HTTPS tenant/slot
+resource with the official MCP transport and signed, resource-bound OAuth verifier.
+Supply server-owned published read descriptors, registry, SDK read adapters, and a
+transactional `loadCurrentAuthority({client,organizationId,userId,slot,grant})`.
+The loader must read current membership, billing and provider consent and return
+`{membershipActive:true, productRights:['hosted-mcp'], providerAuthorized:true}`
+only when each check passes. OAuth grant account IDs are connection IDs; the
+service resolves current immutable slot bindings in SQL. It repeats token and
+current authority checks immediately before calling each SDK adapter. Read results
+retain adapter evidence; this service does not label injected results as live proof.
+Writes must use the separate trusted gateway journal/approval composition and are
+not published by this read resource.

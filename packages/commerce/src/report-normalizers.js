@@ -11,6 +11,10 @@ export function normalizeCommerceReport(kind,rows,{source,estimated=false,receiv
  const [year,month,day]=row.observed_at.slice(0,10).split('-').map(Number);if(month<1||month>12||day<1||day>new Date(Date.UTC(year,month,0)).getUTCDate())throw Error('Invalid calendar date');
  const normalized={id:row.id,observed_at:new Date(row.observed_at).toISOString(),source,estimated,received_at:new Date(receiptTime).toISOString(),record_type:kind};
  if(!['inventory','returns'].includes(kind)){if(!currencies.has(row.currency))throw Error('ISO currency required');normalized.currency=row.currency;}
+ for(const field of ['account_id','marketplace','sku','order_id'])if(row[field]!==undefined&&row[field]!==''){if(typeof row[field]!=='string'||!row[field].trim()||row[field].length>200)throw Error(`Invalid ${field}`);normalized[field]=row[field];}
+ for(const field of ({orders:['quantity'],ads:['attributed_sales_minor'],settlements:['revenue_minor','cogs_minor','fees_minor','shipping_minor','refunds_minor','tax_minor']}[kind]??[]))if(row[field]!==undefined&&row[field]!=='')normalized[field]=integer(row[field],field);
+ for(const field of (kind==='inventory'?['inventory_received_at']:kind==='settlements'?['period_start','period_end']:[]))if(row[field]!==undefined&&row[field]!==''){if(!/^\d{4}-\d{2}-\d{2}T/.test(row[field])||!Number.isFinite(Date.parse(row[field]))||Date.parse(row[field])>Date.parse(row.observed_at))throw Error(`Invalid ${field}`);normalized[field]=new Date(row[field]).toISOString();}
+ if(normalized.period_start&&normalized.period_end&&normalized.period_start>normalized.period_end)throw Error('Invalid report period');
  if(kind==='orders'){if(!['pending','paid','shipped','delivered','cancelled','returned'].includes(row.status))throw Error('Unknown order status');normalized.status=row.status;normalized.amount_minor=integer(row.amount_minor,'amount_minor');}
  if(['pricing','returns'].includes(kind)){if(typeof row.sku!=='string'||!row.sku.trim()||row.sku.length>200)throw Error('SKU required');normalized.sku=row.sku;}
  if(kind==='pricing')normalized.price_minor=integer(row.price_minor,'price_minor');
