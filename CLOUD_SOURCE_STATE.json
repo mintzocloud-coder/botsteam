@@ -1,9 +1,15 @@
 {
-  "local_integration_head": "5a04f14af575d3e4d5102f8584ac0a4e69b4644f",
-  "source_snapshot": "GitHub API sync; original local graph preserved in engineering-history.bundle",
+  "local_integration_head": "2e801f8a64a0cb475692ea5c093757a2818d5552",
+  "source_snapshot": "GitHub API source sync; original history bundle retained, resumed history in verified text recovery chunks",
   "full_product_complete": false,
   "phase": "A implementation in progress",
-  "branches": [
+  "recovery": {
+    "from_remote_commit": "e2b3e68f0b3d5c61b3538cb70e4c0888a613a01e",
+    "verified_text_files": 218,
+    "local_graph": "resumed graph after cloud rollback; original graph remains in remote engineering-history.bundle"
+  },
+  "original_local_integration_head": "5a04f14af575d3e4d5102f8584ac0a4e69b4644f",
+  "initial_import_branches": [
     "engineering/business a9369a619e307e49a5497a305be4a0b34859eca3",
     "engineering/commerce 7ddc66aa5ba56cefc65caf574ade01d747285f81",
     "engineering/connectors 9ff2c63030bef3d45ade48574e49e9dcf7337116",
@@ -18,9 +24,13 @@
     "w02/platform 84e294c3b508de6c3cebbb2c5753029f4b8d6711",
     "w02/staff 151c07b2a835fb09bf0f53e9ecafed64c2819c67"
   ],
-  "recovery": {
-    "from_remote_commit": "e2b3e68f0b3d5c61b3538cb70e4c0888a613a01e",
-    "verified_text_files": 218,
-    "local_graph": "resumed graph after cloud rollback; original graph remains in remote engineering-history.bundle"
-  }
+  "resumed_branches": [
+    "engineering/resumed 2e801f8a64a0cb475692ea5c093757a2818d5552",
+    "resumed/admin 1a40298d882d00fe880a7842cfd050b2c0ea8d46",
+    "resumed/commerce 89a34854616613b846c8eb1e088fd1e102788fa5",
+    "resumed/experience 8d7f0f6a7e068f010b85df22bed454384fec69b9",
+    "resumed/integrations 7ce64254cb3582cc692bbf00d85077eb22b36205",
+    "resumed/platform a7fde5267b3bf563fcc39f03f7230a112426417e",
+    "resumed/staff c6933bf43e31f84d21bbf5527da77a179956ac62"
+  ]
 }

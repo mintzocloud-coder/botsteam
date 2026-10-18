@@ -50,6 +50,19 @@ export function createAccountSessionHandler({db,resolvePrincipal,now=()=>new Dat
  };
 }
 
+/** Server-owned sources; only label metadata is selected, with source ACLs in SQL. */
+export async function searchPersistedPlatformSources(c,p,q){
+ const tables=(await c.query("SELECT to_regclass('public.bt_tasks') AS tasks,to_regclass('public.bt_workspace_threads') AS threads,to_regclass('commerce.workspace_record') AS products")).rows[0];
+ const results=[];
+ if(tables.tasks&&p.product_rights?.includes('ai-staff'))results.push(...(await c.query("SELECT id,'task' AS kind,left(objective,200) AS label,revision FROM bt_tasks WHERE organization_id=$1 AND actor_id=$2 AND position(lower($3) in lower(objective))>0 ORDER BY created_at DESC,id LIMIT 30",[p.organization_id,p.user_id,q])).rows);
+ if(tables.threads&&p.product_rights?.includes('ai-staff'))results.push(...(await c.query("SELECT id,'thread' AS kind,left(title,200) AS label,revision FROM bt_workspace_threads WHERE organization_id=$1 AND actor_id=$2 AND position(lower($3) in lower(title))>0 ORDER BY created_at DESC,id LIMIT 30",[p.organization_id,p.user_id,q])).rows);
+ if(tables.products&&p.scopes?.includes('commerce:read')){
+  await c.query("SELECT set_config('app.tenant_id',$1,true)",[p.organization_id]);
+  results.push(...(await c.query("SELECT id,'product' AS kind,left(payload->'fields'->>'title',200) AS label,revision FROM commerce.workspace_record WHERE tenant_id=$1 AND kind='product' AND jsonb_typeof(payload->'fields'->'title')='string' AND position(lower($2) in lower(payload->'fields'->>'title'))>0 ORDER BY created_at DESC,id LIMIT 30",[p.organization_id,q])).rows);
+ }
+ return results;
+}
+
 /** resolvePrincipal must authenticate server-side. db must offer connect() or a dedicated query connection. */
 export function createPlatformHandler({db,resolvePrincipal,now=()=>new Date(),auth,allowedOrigins=[]}){
  if(!db||typeof resolvePrincipal!=='function')throw Error('Platform dependencies required');
@@ -91,7 +104,7 @@ export function createPlatformHandler({db,resolvePrincipal,now=()=>new Date(),au
    else if(path==='/api/v1/notifications'&&method==='PATCH'){const r=(await records('notification')).find(r=>r.id===body.id&&r.body.user_id===p.user_id);if(!r)fail(404,'notification_unavailable');if(body.read!==true)fail(400,'invalid_notification');data=await update(r,{...r.body,read:true});}
    else if(path==='/api/v1/support'&&method==='GET')data=(await records('case')).map(r=>({id:r.id,revision:r.revision,...r.body}));
    else if(path==='/api/v1/support'&&method==='POST')data=await insert('case',{subject:text(body.subject,200),description:text(body.description,5000),status:'open',requested_by:p.user_id});
-   else if(path==='/api/v1/search'&&method==='GET'){const q=text(url.searchParams.get('q'),200).toLowerCase();const rows=(await c.query("SELECT id,kind,body,revision FROM botsteam.platform_records WHERE organization_id=$1 AND kind IN ('case','context') ORDER BY created_at DESC LIMIT 500",[p.organization_id])).rows;const results=rows.flatMap(r=>{const label=r.kind==='case'?r.body.subject:r.body.profile?.name;return typeof label==='string'&&label.toLowerCase().includes(q)?[{id:r.id,kind:r.kind,label:label.slice(0,200),revision:r.revision}]:[];});const indexed=(await c.query("SELECT id,kind,label,revision FROM botsteam.platform_search WHERE organization_id=$1 AND $2::uuid=ANY(allowed_user_ids) AND position(lower($3) in lower(label))>0 ORDER BY id",[p.organization_id,p.user_id,q])).rows;const combined=[...results,...indexed];data={total:combined.length,results:combined.slice(0,30)};}
+   else if(path==='/api/v1/search'&&method==='GET'){const q=text(url.searchParams.get('q'),200).toLowerCase();const rows=(await c.query("SELECT id,kind,body,revision FROM botsteam.platform_records WHERE organization_id=$1 AND kind IN ('case','context') ORDER BY created_at DESC LIMIT 500",[p.organization_id])).rows;const results=rows.flatMap(r=>{const label=r.kind==='case'?r.body.subject:r.body.profile?.name;return typeof label==='string'&&label.toLowerCase().includes(q)?[{id:r.id,kind:r.kind,label:label.slice(0,200),revision:r.revision}]:[];});const indexed=(await c.query("SELECT id,kind,label,revision FROM botsteam.platform_search WHERE organization_id=$1 AND $2::uuid=ANY(allowed_user_ids) AND position(lower($3) in lower(label))>0 ORDER BY id",[p.organization_id,p.user_id,q])).rows;const persisted=await searchPersistedPlatformSources(c,p,q);const combined=[...new Map([...persisted,...results,...indexed].map(r=>[`${r.kind}:${r.id}`,r])).values()];data={total:combined.length,results:combined.slice(0,30)};}
    else fail(404,'not_found');
    await c.query('COMMIT');transaction=false;return envelope(data,null,200,revision??data?.revision??null);
   }catch(e){if(transaction)await c.query('ROLLBACK');return envelope(null,{code:e.code&&e.status?e.code:'internal_error'},e.status??500);}finally{if(c?.release)c.release();}

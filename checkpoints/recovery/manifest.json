@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "head": "9b4a373f5ca4567044a3887477a9828c6477fcb6",
+  "bundle_sha256": "7e51848d7a28fe58c1fcd1ba9642be9e123acdf178c3b03aa3e778a6da6131b0",
+  "bundle_bytes": 503924,
+  "chunks": [
+    {
+      "name": "source-000.b64",
+      "sha256": "18d3c98698663722b223ee66d5deb7d2d1da03307e3b6acaf2b17c1517c9f1c2"
+    },
+    {
+      "name": "source-001.b64",
+      "sha256": "c9204af7d85f339e1136f13ce340fc9bfd199ce52da78e1e1f4a8e3240b0cf6d"
+    },
+    {
+      "name": "source-002.b64",
+      "sha256": "97999514d55f726707b76fcc555e68f9cb36607b43dcbaed886898db1ad7574a"
+    },
+    {
+      "name": "source-003.b64",
+      "sha256": "1c41be2b2c6270e4a888610fb994b56ae68b125c4d8240afb452432b3b3abaee"
+    },
+    {
+      "name": "source-004.b64",
+      "sha256": "be2b0472d572428b56e1c0658b02e44e4da791b64667cb83d5e3a3088d4df3e2"
+    },
+    {
+      "name": "source-005.b64",
+      "sha256": "967dc169a6f40e86fe0ef0b2ae34073494af77de2dd7f8f17747745e82ba2c55"
+    },
+    {
+      "name": "source-006.b64",
+      "sha256": "999f7010c2d4229370ad2c5842ab0e5898e9af33f4ae62ceb66f3c911076f2c4"
+    },
+    {
+      "name": "source-007.b64",
+      "sha256": "e80c60b88892fccf6b0bfdf58b051179161b983530e780bb268aec7cc4d7cd6c"
+    },
+    {
+      "name": "source-008.b64",
+      "sha256": "cf2333b9845872723d0835b5fde990a9dc11214d290548405c9bf037e072ba0d"
+    },
+    {
+      "name": "source-009.b64",
+      "sha256": "a131141771a889162cfca08fa46c33af7280888ca20619c91895d247242894d4"
+    },
+    {
+      "name": "source-010.b64",
+      "sha256": "698f234e220e6c93903c6455a0c329b415397d4652f849ac7f0dc94ff0c1f9ad"
+    }
+  ],
+  "restore": "Concatenate chunks in listed order, base64 decode to source.bundle, verify SHA256, then git clone source.bundle and checkout the recorded head."
+}

@@ -4,11 +4,16 @@ import {createFixturePostgresIdentity} from '../../packages/identity/fixture-pos
 import {createApiSessionResolver} from '../../packages/identity/index.mjs';
 import {parseStrict} from '../../packages/policy/index.mjs';
 import {createApi} from './index.mjs';
+import {createPublishedCommerceOptions} from './commerce-runtime.mjs';
+import {createFixtureOAuthIdentity} from '../../packages/integration-control/fixture-oauth.mjs';
+import {createOAuthGrantStore} from '../../packages/integration-control/oauth.mjs';
+import {createPublishedRegistryResolver} from '../../packages/admin/published-registry.mjs';
+import {createTelegramFetchIngestion} from '../../packages/commerce/src/telegram-fetch.js';
 import {createDevelopmentAdminRuntime} from './admin-runtime.mjs';
 import {migrateDomains,createDomainRouter,toFetchRequest,sendFetchResponse} from './domain-runtime.mjs';import {PostgresTaskRepository,taskMigration} from './task-repository.mjs';
 /** Runnable cloud-development composition. DB owner role and fixture entitlements
  * are expressly NOT a production auth, billing, DB-role or deployment proof. */
-export async function createDevelopmentRuntime({dataDir,baseURL,secret,fixtureAiStaff=false,trustedWebOrigins=[],adminOptions}){
+export async function createDevelopmentRuntime({dataDir,baseURL,secret,fixtureAiStaff=false,trustedWebOrigins=[],adminOptions,resolveIntegrationAdapter,bindVerifiedSlot,telegramOptions,oauthOptions}){
  const origin=new URL(baseURL).origin;const trustedOrigins=[origin,...trustedWebOrigins];for(const value of trustedOrigins){const u=new URL(value);if(u.origin!==value||!['http:','https:'].includes(u.protocol))throw Error('Invalid trusted web origin');}
  if(!['localhost','127.0.0.1','[::1]'].includes(new URL(baseURL).hostname))throw Error('Development runtime is loopback only');
  const identity=await createFixturePostgresIdentity({dataDir,baseURL,secret,trustedOrigins,emailAndPassword:true});const db=identity.client;
@@ -16,17 +21,24 @@ export async function createDevelopmentRuntime({dataDir,baseURL,secret,fixtureAi
  if(!(await db.query('SELECT version FROM bt_dev_schema WHERE version=1')).rows.length)await db.transaction(async tx=>{await tx.exec(taskMigration);await tx.exec(`CREATE TABLE bt_dev_memberships(organization_id uuid NOT NULL,user_id uuid NOT NULL,name text NOT NULL,timezone text NOT NULL,role text NOT NULL,active boolean NOT NULL DEFAULT true,PRIMARY KEY(organization_id,user_id));INSERT INTO bt_dev_schema VALUES(1);`);});
  await migrateDomains(db);
  await db.transaction(async tx=>{await tx.query('INSERT INTO botsteam.organizations(id,organization_id,created_by) SELECT DISTINCT ON(organization_id) organization_id,organization_id,user_id FROM bt_dev_memberships ON CONFLICT DO NOTHING');await tx.query('INSERT INTO botsteam.memberships(id,organization_id,user_id,role,active,created_by) SELECT gen_random_uuid(),organization_id,user_id,role,active,user_id FROM bt_dev_memberships ON CONFLICT(organization_id,user_id) DO NOTHING');});
+ const oauth=oauthOptions?await createFixtureOAuthIdentity({...oauthOptions,client:db,baseURL:origin+'/api/auth',secret,trustedOrigins,emailAndPassword:true,allowLoopbackDevelopment:true,grantStore:oauthOptions.grantStore??createOAuthGrantStore({db,authorizeGrant:oauthOptions.authorizeGrant??(async()=>false)})}):null;
+ if(oauth)identity.auth=oauth.auth;
  const repository=new PostgresTaskRepository(db);
  const resolve=createApiSessionResolver({auth:identity.auth,
  membershipLookup:async({organizationId,userId})=>{const row=(await db.query('SELECT * FROM botsteam.memberships WHERE organization_id=$1 AND user_id=$2 AND active=true',[organizationId,userId])).rows[0];return row?{organizationId:row.organization_id,userId:row.user_id,role:row.role,active:row.active}:null;},
  defaultOrganizationLookup:async({userId})=>(await db.query('SELECT organization_id FROM botsteam.memberships WHERE user_id=$1 AND active=true ORDER BY organization_id LIMIT 1',[userId])).rows[0]?.organization_id,
  entitlementLookup:async()=>fixtureAiStaff?['ai-staff']:[]});
- const domain=createDomainRouter({db,auth:identity.auth,allowedOrigins:trustedOrigins,resolveSession:request=>resolve({headers:Object.fromEntries(request.headers)})});
- const api=createApi({sessionResolver:resolve,repository});const authHandler=toNodeHandler(identity.auth);
  const admin=adminOptions?await createDevelopmentAdminRuntime({...adminOptions,baseURL,customerSecret:secret,customerDataDir:dataDir,trustedWebOrigins}):null;
+ const registry=admin?createPublishedRegistryResolver({db:admin.db,resolveAdapter:resolveIntegrationAdapter}):null;
+ const telegram=telegramOptions?createTelegramFetchIngestion({...telegramOptions,db}):null;
+ const domain=createDomainRouter({bindVerifiedSlot,resolveInviteIdentity:async request=>{const organization_id=request.headers.get('x-organization-id');if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(organization_id??''))return null;const session=await identity.auth.api.getSession({headers:request.headers,query:{disableCookieCache:true}});return session?.user?.id?{user_id:session.user.id,email:session.user.email,email_verified:session.user.emailVerified===true,organization_id:organization_id.toLowerCase(),memberships:[],product_rights:[],capabilities:[]}:null;},commerceOptions:registry&&resolveIntegrationAdapter?createPublishedCommerceOptions({registry,resolveAdapter:resolveIntegrationAdapter}):{},integrationRegistry:registry?registry.integrationRegistry:[],db,auth:identity.auth,allowedOrigins:trustedOrigins,resolveSession:request=>resolve({headers:Object.fromEntries(request.headers)})});
+ const api=createApi({sessionResolver:resolve,repository});const authHandler=toNodeHandler(identity.auth);
  const server=createServer(async(req,res)=>{
  try{const path=new URL(req.url,origin).pathname;
  if(admin&&await admin.nodeHandler(req,res))return;
+ if(telegram&&path.startsWith('/webhooks/telegram/'))return sendFetchResponse(await telegram.fetch(await toFetchRequest(req,origin)),res);
+ if(oauth&&path==='/.well-known/oauth-authorization-server/api/auth')return sendFetchResponse(await oauth.authorizationServerMetadata(await toFetchRequest(req,origin)),res);
+ if(oauth&&path.startsWith('/api/auth/'))return sendFetchResponse(await oauth.handler(await toFetchRequest(req,origin)),res);
  if(path.startsWith('/api/auth/'))return authHandler(req,res);
  if(path==='/api/v1/organizations'){
  res.setHeader('content-type','application/json');res.setHeader('cache-control','no-store');
@@ -43,5 +55,5 @@ export async function createDevelopmentRuntime({dataDir,baseURL,secret,fixtureAi
  api.emit('request',req,res);
  }catch{if(!res.headersSent)res.writeHead(500,{'content-type':'application/json'});res.end('{"error":{"code":"INTERNAL_ERROR","message":"Request could not be completed"}}');}
  });
- return {server,auth:identity.auth,repository,db,admin,close:async()=>{await admin?.close();await identity.close();}};
+ return {server,auth:identity.auth,repository,db,admin,registry,telegram,oauth,close:async()=>{await admin?.close();await identity.close();}};
 }

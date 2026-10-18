@@ -7,5 +7,5 @@ export async function signalApprovalDecision(client,input){
  const workflowId=taskWorkflowId(event.organization_id,event.aggregate_id);
  // Missing/closed workflow and transport failures propagate: the outbox must remain pending.
  await client.workflow.getHandle(workflowId).signal('approvalDecision',{approvalRef:p.approvalRef,decisionRef:p.decisionRef});
- return {accepted:true,workflowId,organizationId:event.organization_id,taskRef:event.aggregate_id};
+ return {accepted:true,eventId:event.event_id,workflowId,organizationId:event.organization_id,taskRef:event.aggregate_id,approvalRef:p.approvalRef,decisionRef:p.decisionRef};
 }

@@ -1,7 +1,7 @@
 {
   "project": "BotsTeam 2.0",
   "checkpoint_schema": 2,
-  "recorded_at_utc": "2026-10-18T17:29:55.308632+00:00",
+  "recorded_at_utc": "2026-10-18T17:39:09.834294+00:00",
   "status": "PHASE_A_CODING_IN_PROGRESS",
   "scope": {
     "functional_modules": 96,
@@ -140,22 +140,51 @@
       "account auth transaction isolation",
       "commerce central intent translator",
       "worker approval reference resolution",
-      "separate admin bridge and native API client"
+      "separate admin bridge and native API client",
+      "official OAuth/JWT schema and optional shared customer runtime",
+      "signed consent/S256PKCE exchange with replay rejection",
+      "transactional approval decisions to durable worker wakeup outbox and exact-event relay",
+      "Telegram Fetch ingestion single/album and media hold",
+      "evidence-verified published registry and observed-state commerce composition",
+      "persisted actor-scoped search",
+      "grounded memory/source/session/voice customer forms"
     ],
     "targeted_runtime_checks": [
       "official sign-in organization task revoke passed",
-      "official sign-in context thread message durabletask catalog sessions tenant denial origin denial owner protection passed"
+      "official sign-in context thread message durabletask catalog sessions tenant denial origin denial owner protection passed",
+      "official OAuth customer runtime reaches shared domain handlers passed",
+      "HTTP owner approval produces authoritative worker decision and wakeup passed",
+      "published registry/commerce/approval relay targeted diagnostics passed",
+      "agent actual Temporal restart diagnostic passed"
     ],
     "open_blockers": [
-      "OAuth official schema runtime composition pending",
-      "commerce publishing trusted connector contract and dispatch adapter pending",
-      "worker central decision resolver/outbox binding pending",
-      "native device and live integration evidence pending"
+      "real connector/provider credentials and authorized live read verification",
+      "production OAuth resource introspection credentials",
+      "production runtime PostgreSQL roles/vault and worker hosting",
+      "Windows/Android device/browser voice evidence",
+      "full 96-module/60-master-E2E/114-UX acceptance still incomplete"
     ],
     "next_tasks": [
-      "integrate official OAuth schema and customer runtime",
-      "wire central approval decisions to workflow outbox",
-      "connect published integration registry to trusted commerce contract"
-    ]
+      "complete remaining specialist lifecycle and governed skill execution surfaces",
+      "complete billing processor adapter and verified invoice lifecycle",
+      "connect real approved marketplace authorization and scanner adapters",
+      "finish native device flows and customer UX gaps before Phase B campaign"
+    ],
+    "integrated_head_before_checkpoint": "2e801f8a64a0cb475692ea5c093757a2818d5552",
+    "review": {
+      "fixed": [
+        "nonmember invitation acceptance with verified identity and nonce",
+        "trusted web origin forwarding",
+        "verified slot cannot be overwritten by draft target",
+        "live slot binding adapter injection"
+      ],
+      "unverified": "full product acceptance and production integrations"
+    },
+    "recovery": {
+      "manifest": "checkpoints/recovery/manifest.json",
+      "roundtrip": "all chunk hashes verified; git clone and recorded commit lookup passed",
+      "source_history_head": "9b4a373f5ca4567044a3887477a9828c6477fcb6",
+      "newer_fixes": "present as current tracked source; source history archive head intentionally explicit"
+    }
   }
 }

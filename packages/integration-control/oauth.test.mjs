@@ -1,0 +1,51 @@
+import {randomBytes,createHash} from 'node:crypto';
+import test from 'node:test';import assert from 'node:assert/strict';
+import {memoryAdapter} from 'better-auth/adapters/memory';
+import {PGlite} from '@electric-sql/pglite';import {generateKeyPair,SignJWT} from 'jose';
+import {integrationMigration} from './index.mjs';
+import {createOAuthGrantStore,oauthGrantMigration,createMcpOAuthVerifier,createIntegrationOAuth,provisionPublicOAuthClient} from './oauth.mjs';
+const org='00000000-0000-0000-0000-000000000001',account='00000000-0000-0000-0000-000000000002',resource='https://mcp.example.com/mcp',issuer='https://auth.example.com/api/auth';
+test('persisted grants enforce signed resource, client, tenant, membership, expiry and revocation',async()=>{
+ const db=new PGlite();let entitled=true;await db.exec(integrationMigration+oauthGrantMigration);await db.query("INSERT INTO botsteam.integration_connections(id,organization_id,integration_id,region,state,created_by) VALUES($1,$2,'amazon','NA','connected','user')",[account,org]);
+ const store=createOAuthGrantStore({db,authorizeGrant:async()=>entitled});
+ const grant=await store.create({organization_id:org,user_id:'user',client_id:'client',resource,scopes:['inventory:read'],account_ids:[account],tool_versions:['inventory.read@1'],expires_at:new Date(Date.now()+600000).toISOString()});
+ const keys=await generateKeyPair('EdDSA');const verify=createMcpOAuthVerifier({issuer,resource,keySet:keys.publicKey,grantStore:store,tokenActive:async()=>true});
+ const token=await new SignJWT({client_id:'client',organization_id:org,grant_id:grant.id,scope:'inventory:read'}).setProtectedHeader({alg:'EdDSA',typ:'at+jwt'}).setIssuer(issuer).setAudience(resource).setSubject('user').setJti('test').setIssuedAt().setExpirationTime('5m').sign(keys.privateKey);
+ const request=new Request(resource,{headers:{authorization:`Bearer ${token}`}});assert.equal(await createMcpOAuthVerifier({issuer,resource,keySet:keys.publicKey,grantStore:store,tokenActive:async()=>false})({request,organization_id:org}),null);assert.equal((await verify({request,organization_id:org})).id,grant.id);assert.equal(await verify({request,organization_id:'other'}),null);
+ assert.equal(await createMcpOAuthVerifier({issuer,resource:'https://other.example.com',keySet:keys.publicKey,grantStore:store,tokenActive:async()=>true})({request,organization_id:org}),null);
+ entitled=false;assert.equal(await verify({request,organization_id:org}),null);entitled=true;await store.revoke({organization_id:org,id:grant.id});assert.equal(await verify({request,organization_id:org}),null);await db.close();
+});
+test('official provider composition disables DCR and M2M; public provisioning requires PKCE',async()=>{
+ const composed=createIntegrationOAuth({database:memoryAdapter({oauthResource:[]}),baseURL:issuer,secret:randomBytes(32).toString('hex'),trustedOrigins:['https://auth.example.com'],resource,scopes:['inventory:read'],grantStore:{resolve:async()=>null}});
+ await composed.auth.$context;assert.ok(composed.auth.api.adminCreateOAuthClient);assert.equal((await composed.handler(new Request(issuer+'/oauth2/register',{method:'POST'}))).status,404);
+ const calls=[];const auth={api:{adminCreateOAuthClient:async x=>{calls.push(x);return {client_id:'client'};},adminUpdateOAuthClient:async x=>calls.push(x)}};
+ await provisionPublicOAuthClient({auth,grantStore:{create:async g=>({...g,id:'grant'})},resource,redirect_uris:['https://client.example.com/callback'],client_name:'MCP',grant:{organization_id:org,scopes:['inventory:read']}});
+ assert.equal(calls[0].body.token_endpoint_auth_method,'none');assert.equal(calls[0].body.require_pkce,true);assert.deepEqual(calls[0].body.grant_types,['authorization_code']);assert.equal(calls[1].body.update.metadata.bound_client_id,'client');
+});
+test('official provider tables run against existing PostgreSQL customer identity adapter',async()=>{
+ const {createFixtureOAuthIdentity}=await import('./fixture-oauth.mjs');
+ let liveGrant;const fixture=await createFixtureOAuthIdentity({baseURL:issuer,secret:randomBytes(32).toString('hex'),trustedOrigins:['https://auth.example.com'],resource,scopes:['inventory:read'],emailAndPassword:true,authorizeClientManagement:async()=>true,grantStore:{resolve:async()=>liveGrant}});
+ try{
+ const signup=await fixture.auth.api.signUpEmail({body:{name:'OAuth owner',email:'oauth@example.com',password:'a-strong-fixture-password'}});assert.ok(signup.user.id);
+ const headers=new Headers({cookie:`botsteam-customer.session_token=${signup.token}`});const signin=await fixture.auth.api.signInEmail({body:{email:'oauth@example.com',password:'a-strong-fixture-password'},asResponse:true});headers.set('cookie',signin.headers.get('set-cookie').split(';')[0]);
+ const client=await provisionPublicOAuthClient({auth:fixture.auth,headers,grantStore:{create:async g=>({...g,id:org})},resource,redirect_uris:['https://client.example.com/callback'],client_name:'Fixture',grant:{organization_id:org,user_id:signup.user.id,scopes:['inventory:read']}});assert.ok(client.client_id);
+ const saved=(await fixture.client.query('SELECT "metadata", "requirePKCE", "grantTypes" FROM identity."oauthClient" WHERE "clientId"=$1',[client.client_id])).rows[0];assert.equal(saved.requirePKCE,true);assert.deepEqual(saved.grantTypes,['authorization_code']);assert.equal((typeof saved.metadata==='string'?JSON.parse(saved.metadata):saved.metadata).bound_client_id,client.client_id);
+ const response=await fixture.authorizationServerMetadata(new Request('https://auth.example.com/.well-known/oauth-authorization-server/api/auth'));assert.equal(response.status,200);const metadata=await response.json();assert.deepEqual(metadata.grant_types_supported,['authorization_code']);assert.equal(metadata.registration_endpoint,undefined);
+ liveGrant={id:org,organization_id:org};const verifier=randomBytes(32).toString('base64url');const params=new URLSearchParams({client_id:client.client_id,response_type:'code',redirect_uri:'https://client.example.com/callback',scope:'inventory:read',resource,state:randomBytes(24).toString('hex'),code_challenge:createHash('sha256').update(verifier).digest('base64url'),code_challenge_method:'S256'});
+ const noPkce=new URLSearchParams(params);noPkce.delete('code_challenge');noPkce.delete('code_challenge_method');const rejected=await fixture.handler(new Request(issuer+'/oauth2/authorize?'+noPkce,{headers}));assert.equal(new URL(rejected.headers.get('location'),issuer).searchParams.get('error'),'invalid_request');
+ const authorize=await fixture.handler(new Request(issuer+'/oauth2/authorize?'+params,{headers}));assert.equal(authorize.status,302);const consentURL=new URL(authorize.headers.get('location'),issuer);assert.equal(consentURL.pathname,'/oauth/consent');
+ const consentHeaders=new Headers(headers);consentHeaders.set('content-type','application/json');consentHeaders.set('origin','https://auth.example.com');const consentResponse=await fixture.handler(new Request(issuer+'/oauth2/consent',{method:'POST',headers:consentHeaders,body:JSON.stringify({accept:true,oauth_query:consentURL.search.slice(1)})}));const consent=await consentResponse.json();const code=new URL(consent.redirect_uri??consent.url).searchParams.get('code');assert.ok(code);
+ const exchange=await fixture.handler(new Request(issuer+'/oauth2/token',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'authorization_code',client_id:client.client_id,code,code_verifier:verifier,redirect_uri:'https://client.example.com/callback',resource})}));assert.equal(exchange.status,200);assert.ok((await exchange.json()).access_token);const replay=await fixture.handler(new Request(issuer+'/oauth2/token',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'authorization_code',client_id:client.client_id,code,code_verifier:verifier,redirect_uri:'https://client.example.com/callback',resource})}));assert.equal(replay.status,400);
+
+ }finally{await fixture.close();}
+});
+test('explicit loopback development serves official HTTP signup and OAuth discovery',async()=>{
+ const {createServer}=await import('node:http');const {createFixtureOAuthIdentity}=await import('./fixture-oauth.mjs');let fixture;
+ const server=createServer(async(req,res)=>{try{const chunks=[];for await(const c of req)chunks.push(c);const request=new Request(`http://127.0.0.1:${server.address().port}${req.url}`,{method:req.method,headers:req.headers,...(['GET','HEAD'].includes(req.method)?{}:{body:Buffer.concat(chunks)})});const response=req.url.startsWith('/.well-known/')?await fixture.authorizationServerMetadata(request):await fixture.handler(request);res.writeHead(response.status,Object.fromEntries(response.headers));res.end(Buffer.from(await response.arrayBuffer()));}catch(e){res.writeHead(500);res.end(e.message);}});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin=`http://127.0.0.1:${server.address().port}`;
+ try{fixture=await createFixtureOAuthIdentity({baseURL:origin+'/api/auth',secret:randomBytes(32).toString('hex'),trustedOrigins:[origin],resource:origin+'/mcp',scopes:['inventory:read'],grantStore:{resolve:async()=>null},emailAndPassword:true,allowLoopbackDevelopment:true});
+ const response=await fetch(origin+'/api/auth/sign-up/email',{method:'POST',headers:{'content-type':'application/json',origin},body:JSON.stringify({name:'Loopback owner',email:'loopback@example.com',password:'loopback-fixture-password'})});assert.equal(response.status,200);assert.ok((await response.json()).user.id);const cookies=response.headers.get('set-cookie');assert.ok(cookies.includes('botsteam-customer.session_token'));assert.equal(cookies.includes('Secure'),false);
+ const discovery=await fetch(origin+'/.well-known/oauth-authorization-server/api/auth');assert.equal(discovery.status,200);assert.equal((await discovery.json()).issuer,origin+'/api/auth');
+ assert.throws(()=>createIntegrationOAuth({database:{},baseURL:'http://evil.example/api/auth',secret:randomBytes(32).toString('hex'),trustedOrigins:['http://evil.example'],resource:origin+'/mcp',scopes:['read'],grantStore:{resolve:async()=>null},allowLoopbackDevelopment:true}));
+ }finally{await new Promise(r=>server.close(r));await fixture?.close();}
+});

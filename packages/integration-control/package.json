@@ -1,1 +1,23 @@
-{"name":"@botsteam/integration-control","private":true,"type":"module","exports":"./index.mjs"}
+{
+  "name": "@botsteam/integration-control",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.mjs",
+    "./oauth": "./oauth.mjs",
+    "./fixture-oauth": "./fixture-oauth.mjs",
+    "./oauth-schema": "./oauth-schema.mjs"
+  },
+  "dependencies": {
+    "@better-auth/oauth-provider": "1.7.10",
+    "better-auth": "1.7.10",
+    "jose": "^6.2.3",
+    "drizzle-orm": "^0.45.4"
+  },
+  "scripts": {
+    "test": "node --test *.test.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.5.10"
+  }
+}

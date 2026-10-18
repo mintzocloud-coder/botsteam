@@ -22,7 +22,7 @@ export function createCommerceCentralIntentAdapter({createCentralIntent,resolveS
   const configuration=await contract({tx,principal,slot,draft:row});
   demand(configuration?.risk==='marketplace-write','Finance and non-marketplace writes denied');
   const {risk,...metadata}=configuration;
-  const frozen=freezeIntent({...metadata,operation:'marketplace.publish',digest_profile:'BT-APPROVAL-JCS-1',intent_id:intent.id,tenant:principal.tenant_id,target:{slotId:slot.id,...target},sources:payload.source_refs.map(ref=>({...ref})),payload:{draft_id:descriptor.draft_id,draft_revision:descriptor.draft_revision,listing:payload},manifest:[{id:descriptor.draft_id,revision:descriptor.draft_revision}]});
+  const frozen=freezeIntent({...metadata,operation:'marketplace.publish',digest_profile:'BT-APPROVAL-JCS-1',intent_id:intent.id,tenant:principal.tenant_id,target:{...target,slotId:slot.id},sources:payload.source_refs.map(ref=>({...ref})),payload:{draft_id:descriptor.draft_id,draft_revision:descriptor.draft_revision,listing:payload},manifest:[{id:descriptor.draft_id,revision:descriptor.draft_revision}]});
   demand(Date.parse(frozen.snapshot.expiry)>Date.now(),'Future intent expiry required');
   await tx.query("SELECT set_config('app.organization_id',$1,true)",[principal.organization_id]);
   const result=await createCentralIntent(tx,principal,frozen.snapshot);

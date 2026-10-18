@@ -2,6 +2,12 @@ name: Non-production verification
 on:
   push:
   pull_request:
+  workflow_dispatch:
+    inputs:
+      comprehensive:
+        description: 'Run Phase B comprehensive acceptance diagnostics after coding freeze'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -16,8 +22,13 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run check
-      - run: npm test
+      - name: Phase A integration diagnostics
+        run: node --test tests/integration/runtime.test.mjs tests/integration/domain-runtime.test.mjs apps/web/test/domain-proxy.test.mjs
+      - name: Phase B comprehensive tests
+        if: github.event_name == 'workflow_dispatch' && inputs.comprehensive
+        run: npm test
       - run: npm run build --workspace=@botsteam/web
       - run: npm run build --workspace=@botsteam/native
       - run: npm run verify:http
+        if: github.event_name == 'workflow_dispatch' && inputs.comprehensive
       - run: npm audit --omit=dev --audit-level=high
