@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto';
+import {retrieveCurrentMemory} from '../../packages/ai/workspace.mjs';
 import {transactionalDatabase} from '../api/transaction.mjs';
 /** All authority and connector decisions come from server composition; no request or model grants. */
 export function createPersistedActivities({db,taskRepository,resolveAuthority,analyze,planIntent,dispatchJournaled,verifyIndependent,observeAuthorized,recordSourceFindings,assertRuntimeAllowed,resolveApprovalDecision}){
@@ -13,7 +14,7 @@ export function createPersistedActivities({db,taskRepository,resolveAuthority,an
  if(command.payload.kind==='chief-message'){
  if(typeof analyze!=='function'){await project({...reference,state:'waiting-provider',result:{reason:'No model provider configured'}});return {terminal:true,state:'waiting-provider'};}
  // Provider execution occurs only here, inside a Temporal activity.
- const context=await database.transaction(async tx=>{await tx.query("SELECT set_config('app.organization_id',$1,true)",[ref.organizationId]);return {messages:(await tx.query('SELECT id,role,content FROM bt_workspace_messages WHERE organization_id=$1 AND actor_id=$2 AND thread_id=$3 ORDER BY created_at DESC,id DESC LIMIT 40',[ref.organizationId,command.actor_id,command.payload.thread_id])).rows.reverse(),memory:(await tx.query('SELECT id,content,sources FROM bt_workspace_memory WHERE organization_id=$1 AND actor_id=$2 ORDER BY created_at DESC LIMIT 50',[ref.organizationId,command.actor_id])).rows};});
+ const context=await database.transaction(async tx=>{await tx.query("SELECT set_config('app.organization_id',$1,true)",[ref.organizationId]);return {messages:(await tx.query('SELECT id,role,content FROM bt_workspace_messages WHERE organization_id=$1 AND actor_id=$2 AND thread_id=$3 ORDER BY created_at DESC,id DESC LIMIT 40',[ref.organizationId,command.actor_id,command.payload.thread_id])).rows.reverse(),memory:await retrieveCurrentMemory(tx,{organization_id:ref.organizationId,user_id:command.actor_id})};});
  const result=await analyze({command,authority,context,maxSteps:Math.min(authority.maxSteps??3,5),tools:[]});
  const allowedSources=new Set(context.messages.map(m=>`message:${m.id}`).concat(context.memory.flatMap(m=>m.sources)));
  if(result){result.sources=(result.sources??[]).filter(source=>typeof source==='string'&&allowedSources.has(source));result.cards=[{kind:'task-link',task_id:task.id,label:'View analysis task'}];}

@@ -31,3 +31,6 @@ export async function observeRoutine(command){
  if(!observation.evidenceRefs?.length)return {status:'no-data'};
  return activities.recordSourceFindings({organizationId:command.organizationId,routineId:command.routineId,observationRef:observation.observationRef});
 }
+
+/** Only opaque references enter history; the activity owns current policy and typed output validation. */
+export async function delegatedSkill({organizationId,delegationId,...extra}){if(Object.keys(extra).length||typeof organizationId!=='string'||typeof delegationId!=='string')throw Error('Tenant and delegation references required');return activities.executeDelegatedSkill({organizationId,delegationId});}

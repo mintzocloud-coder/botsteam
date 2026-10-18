@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {releaseDigest} from './controls.mjs';
+import {createPublishedProviderRouting} from './provider-routing.mjs';
+import {ProviderRouter} from '../connectors/index.js';
+test('current independently verified model routes reserve exact authority and keep vault secrets in SDK factory',async()=>{
+ let enabled=true,expired=false,member=true,calls=0,vaultReads=0;const secret='fixture-secret-never-route';
+ const provider={version:'1',providerId:'sdk-provider',credentialVaultRef:'vault:providers/sdk-provider@v1',regions:['eu'],dataRestrictions:['no-training'],evidence:[{id:'ep'}]};
+ const model={version:'2',providerId:'sdk-provider',modelId:'actual-model-id',regions:['eu'],dataRestrictions:['no-training'],kinds:['chief-analysis'],evidence:[{id:'em'}]};
+ const policy={version:'policy1',active:true,actorAuthorized:true,allowedProviderIds:['sdk-provider'],allowedModels:['actual-model-id'],allowedRegions:['eu'],requiredDataRestrictions:['no-training'],routes:[{kind:'chief-analysis',providerId:'sdk-provider',modelId:'actual-model-id',region:'eu',providerVersion:'1',modelVersion:'2'}],budget:{maxAmount:100,currency:'USD'}};
+ const rows={providers:[{id:'p',body:provider,created_by:'author',reviewer:'reviewer'}],models:[{id:'m',body:model,created_by:'author',reviewer:'reviewer'}]};
+ const adminDb={query:async(sql,args)=>{if(sql.includes('resources'))return {rows:enabled?rows[args[0].split(':')[1]]:[]};const kind=args[0]==='ep'?'providers':'models',row=rows[kind][0];return {rows:[{kind,release_id:row.id,passed:true,release_digest:releaseDigest(row.body),proof_digest:'a'.repeat(64),verifier_id:'independent-verifier',expires_at:new Date(Date.now()+(expired?-10000:60000)).toISOString()}]};}};
+ const routing=createPublishedProviderRouting({adminDb,loadTenantPolicy:async({actor_id})=>({...policy,actorAuthorized:actor_id?member:true}),reserveBudget:async binding=>{assert.equal(binding.maxAmount,100);return {...binding,id:'reservation1',authorized:true};},readVault:async input=>{vaultReads++;assert.equal(input.credential_ref,provider.credentialVaultRef);return secret;},createSdkAdapter:async input=>{assert.equal(input.secret,secret);return {id:'sdk-provider',live:false,generate:async request=>{calls++;return {text:'fixture result',usage:{}};}};}});
+ const route=await routing.resolveRoute({organization_id:'tenant',actor_id:'user',kind:'chief-analysis'});assert.equal(vaultReads,0);assert.equal(JSON.stringify(route).includes(secret),false);assert.deepEqual(route.grant,{organizationId:'tenant',providerIds:['sdk-provider'],models:['actual-model-id'],regions:['eu'],reservationIds:['reservation1']});
+ await assert.rejects(routing.resolveSdkAdapter({organization_id:'tenant',provider_id:route.provider_id,credential_ref:route.credential_ref}),/denied/);
+ const adapter=await routing.resolveSdkAdapter({organization_id:'tenant',actor_id:'user',provider_id:route.provider_id,credential_ref:route.credential_ref});const router=new ProviderRouter();router.register(adapter);
+ const request={organizationId:'tenant',providerId:route.provider_id,model:route.model,region:route.region,budgetReservationId:route.budget_reservation_id,messages:[{role:'user',content:'fixture prompt'}]};assert.equal((await router.generate(request,route.grant)).text,'fixture result');assert.equal(calls,1);
+ await assert.rejects(router.generate({...request,region:'us'},route.grant),/denied/);
+ policy.allowedModels=[];await assert.rejects(router.generate(request,route.grant),/denied/);policy.allowedModels=['actual-model-id'];
+ expired=true;await assert.rejects(router.generate(request,route.grant),/denied/);expired=false;
+ member=false;await assert.rejects(router.generate(request,route.grant),/denied/);await assert.rejects(routing.resolveSdkAdapter({organization_id:'tenant',actor_id:'user',provider_id:route.provider_id,credential_ref:route.credential_ref}),/denied/);await assert.rejects(routing.resolveRoute({organization_id:'tenant',actor_id:'user',kind:'chief-analysis'}),/denied/);member=true;
+ enabled=false;await assert.rejects(routing.resolveSdkAdapter({organization_id:'tenant',actor_id:'user',provider_id:route.provider_id,credential_ref:route.credential_ref}),/denied/);assert.equal(calls,1);
+});

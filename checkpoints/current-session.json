@@ -2,9 +2,9 @@
   "schema": 1,
   "project": "BotsTeam 2.0",
   "phase": "A_FUNCTIONAL_IMPLEMENTATION_IN_PROGRESS",
-  "recorded_at": "2026-10-18T23:27:07.069778+00:00",
-  "canonical_base": "184139e37ef4b7ffa409dcc2533429f0548c41b2",
-  "local_source_head": "77e25390a8b8f3590e2bcd2d5b1884d5c100abbd",
+  "recorded_at": "2026-10-18T23:36:17.211233+00:00",
+  "canonical_base": "a35b6010d6798c24cb3bbf8ebd4a4ad3a74d6faf",
+  "local_source_head": "a0f92987971db59512506ac93246524d3e15b321",
   "full_product_complete": false,
   "full_modules_acceptance_verified": 0,
   "scope": {
@@ -24,7 +24,12 @@
     "immutable verified connection-to-slot allocation and authenticated read-only MCP composition",
     "signed OAuth login/consent and password recovery screens",
     "hostable nonfixture API runtime and retry-safe persisted organization directory",
-    "admin customer/subscription/queue read models"
+    "admin customer/subscription/queue read models",
+    "leased delegated read/draft skill execution and worker activity wiring",
+    "encrypted personal export with explicit consent and one-use verified downloads; deletion remains held",
+    "versioned memory correction with stale/revoked source filtering",
+    "current actor-bound provider route and SDK dispatch authority",
+    "immutable tenant telemetry with permissioned measured/estimated aggregates"
   ],
   "targeted_diagnostics_passed": [
     "official TOTP and recovery code single-use database flow",
@@ -49,5 +54,10 @@
     "Windows/Android device builds and real browser/device acceptance",
     "unresolved moderate transitive dependency advisories from prior audit"
   ],
-  "continuity": "GitHub main is canonical; each verified code batch uploaded with non-force expected-head lease. No unattended continuation claimed."
+  "continuity": "GitHub main is canonical; each verified code batch uploaded with non-force expected-head lease. No unattended continuation claimed.",
+  "latest_targeted_diagnostics": {
+    "passed": 7,
+    "failed": 0,
+    "scope": "memory versions, provider routing, telemetry RLS, personal export HTTP, workforce runtime"
+  }
 }

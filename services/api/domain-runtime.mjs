@@ -1,13 +1,15 @@
+import {observabilityMigration} from '../../packages/observability/index.mjs';
 import {readFile} from 'node:fs/promises';
 import {createHash,randomUUID} from 'node:crypto';
 import {assertPrincipal} from '../../packages/contracts/index.mjs';
+import {createPersonalDataControl,dataControlMigration} from '../../packages/platform/data-control.mjs';
 import {createPlatformHandler,platformMigration,platformAccountMigration} from '../../packages/platform/index.mjs';
 import {oauthGrantMigration} from '../../packages/integration-control/oauth.mjs';
 import {createIntegrationHandler,integrationMigration} from '../../packages/integration-control/index.mjs';
 import {createStaffManagementHandler,workforceMigration} from '../../packages/ai/staff-management.mjs';
 import {createBillingHandler,billingLifecycleMigration} from '../../packages/billing/lifecycle.mjs';
 import {connectionSlotsMigration} from '../../packages/integration-control/slots.mjs';
-import {createStaffHandler,staffMigration} from '../../packages/ai/workspace.mjs';
+import {createStaffHandler,staffMigration,memoryVersioningMigration} from '../../packages/ai/workspace.mjs';
 import {createVoiceHandler,voiceMigration} from '../../packages/ai/voice.mjs';
 import {briefMigration} from '../../packages/ai/brief.mjs';
 import {createCommerceHandler,workspaceMigration} from '../../packages/commerce/src/workspace.js';
@@ -23,7 +25,7 @@ export async function migrateDomains(db){
  const database=transactionalDatabase(db);
  await db.query('CREATE TABLE IF NOT EXISTS bt_domain_migrations(name text PRIMARY KEY,digest text NOT NULL,applied_at timestamptz NOT NULL DEFAULT now())');
  const file=async path=>readFile(new URL('../../'+path,import.meta.url),'utf8');
- const migrations=[['trust-001',await file('packages/data/migrations/001_trust.sql')],['trust-002',await file('packages/data/migrations/002_membership_guards.sql')],['billing-001',await file('packages/billing/001_billing.sql')],['billing-002',await file('packages/billing/002_checkout.sql')],['billing-003',billingLifecycleMigration],['platform-001',platformMigration],['platform-002',platformAccountMigration],['integrations-001',integrationMigration],['oauth-grants-001',oauthGrantMigration],['connection-slots-001',connectionSlotsMigration],['staff-001',staffMigration],['workforce-001',workforceMigration],['voice-001',voiceMigration],['brief-001',briefMigration],['control-001',controlMigration],['worker-approvals-001',workerApprovalsMigration]];
+ const migrations=[['trust-001',await file('packages/data/migrations/001_trust.sql')],['trust-002',await file('packages/data/migrations/002_membership_guards.sql')],['billing-001',await file('packages/billing/001_billing.sql')],['billing-002',await file('packages/billing/002_checkout.sql')],['billing-003',billingLifecycleMigration],['platform-001',platformMigration],['platform-002',platformAccountMigration],['personal-data-001',dataControlMigration],['integrations-001',integrationMigration],['oauth-grants-001',oauthGrantMigration],['connection-slots-001',connectionSlotsMigration],['staff-001',staffMigration],['memory-versioning-001',memoryVersioningMigration],['observability-001',observabilityMigration],['workforce-001',workforceMigration],['workforce-002',await file('packages/ai/002_workforce_execution.sql')],['voice-001',voiceMigration],['brief-001',briefMigration],['control-001',controlMigration],['worker-approvals-001',workerApprovalsMigration]];
  for(const name of ['001_commerce','002_telegram','003_albums','004_album_duplicates','005_quarantine'])migrations.push(['commerce-'+name,await file('packages/commerce/migrations/'+name+'.sql')]);
  migrations.push(['commerce-workspace',workspaceMigration],['commerce-queue',publicationQueueMigration]);
  for(const [name,sql] of migrations)await database.transaction(async tx=>{
@@ -45,7 +47,7 @@ function scopedDatabase(tx){
  return scoped;
 }
 const error=(status,code)=>Response.json({error:{code}},{status});
-export function createDomainRouter({db,resolveSession,resolveInviteIdentity,auth,allowedOrigins=[],integrationRegistry=[],bindVerifiedSlot,commerceOptions={},workforceOptions={},billingOptions={},quoteSecret,checkoutAdapter}){
+export function createDomainRouter({db,resolveSession,resolveInviteIdentity,auth,allowedOrigins=[],integrationRegistry=[],bindVerifiedSlot,commerceOptions={},workforceOptions={},billingOptions={},dataControlOptions={},quoteSecret,checkoutAdapter}){
  const database=transactionalDatabase(db);
  return async request=>{
   const path=new URL(request.url).pathname,kind=path.split('/')[3];
@@ -67,11 +69,13 @@ export function createDomainRouter({db,resolveSession,resolveInviteIdentity,auth
    if(!membership&&!acceptingInvite)throw error(403,'MEMBERSHIP_DENIED');
    p.role=({owner:'Owner',admin:'Organization Admin',member:'Operator',billing:'Billing Manager',viewer:'Viewer'})[membership?.role];
    p.memberships=p.memberships.map(m=>m.organization_id===p.organization_id?{...m,role:p.role}:m);
-   p.scopes=['business:read','commerce:read'];
+   p.scopes=['business:read','commerce:read','account:data:export','account:data:download'];
    if(['owner','admin','member'].includes(membership?.role))p.scopes.push('business:write','commerce:write');
    if(['owner','admin'].includes(membership?.role))p.scopes.push('business:pii');
    if(['threads','memory','insights','routines','voice','staff'].includes(kind)&&!p.product_rights.includes('ai-staff'))throw error(403,'AI_STAFF_REQUIRED');
    const scoped=scopedDatabase(tx);let handler;
+   if(request.method==='POST'&&/^\/api\/v1\/account\/data-requests\/[a-f0-9-]{36}\/materialize$/i.test(path)){const body=await request.json();const result=await createPersonalDataControl({...dataControlOptions,db:scoped}).materialize(p,{requestId:path.split('/')[5],consent:body.consent});return Response.json({data:result});}
+   if(request.method==='POST'&&/^\/api\/v1\/account\/exports\/[a-f0-9-]{36}\/download$/i.test(path)){const body=await request.json();const result=await createPersonalDataControl({...dataControlOptions,db:scoped}).download(p,{id:path.split('/')[5],token:body.token});return Response.json({data:{content_base64:result.bytes.toString('base64'),filename:result.filename,content_type:result.content_type,sha256:result.sha256}});}
    if(['team','context','settings','notifications','search','support','account'].includes(kind))handler=createPlatformHandler({db:scoped,resolvePrincipal,auth,allowedOrigins});
    else if(['integrations','connections','clients','tools','activity','connection-tests'].includes(kind))handler=createIntegrationHandler({db:scoped,resolvePrincipal,registry:registry,bindVerifiedSlot,allowedReturnOrigins:allowedOrigins});
    else if(['threads','memory','insights','routines'].includes(kind))handler=createStaffHandler({db:scoped,resolvePrincipal});
@@ -91,7 +95,7 @@ export function createDomainRouter({db,resolveSession,resolveInviteIdentity,auth
    if(response.status>=400)throw response;
    if(response.headers.get('content-type')?.includes('application/json')){const result=await response.clone().json();if(!result||!Object.hasOwn(result,'data'))response=Response.json({data:result,request_id:randomUUID(),observed_at:new Date().toISOString(),evidence_refs:[]},{status:response.status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff'}});}
    return response;
-  });}catch(e){return e instanceof Response?e:error(503,'DOMAIN_STORAGE_UNAVAILABLE');}
+  });}catch(e){return e instanceof Response?e:error(Number.isInteger(e.status)?e.status:503,e.status&&e.code?e.code:'DOMAIN_STORAGE_UNAVAILABLE');}
  };
 }
 export async function toFetchRequest(req,origin,maxBytes=1048576){
@@ -99,4 +103,4 @@ export async function toFetchRequest(req,origin,maxBytes=1048576){
  if(!['GET','HEAD'].includes(req.method)){const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>maxBytes)throw Object.assign(Error('Request too large'),{status:413});chunks.push(chunk);}options.body=Buffer.concat(chunks);}
  return new Request(new URL(req.url,origin),options);
 }
-export async function sendFetchResponse(response,res){const cookies=response.headers.getSetCookie();if(cookies.length)res.setHeader('set-cookie',cookies);res.writeHead(response.status,Object.fromEntries([...response.headers].filter(([key])=>key!=='set-cookie')));res.end(Buffer.from(await response.arrayBuffer()));}
+export async function sendFetchResponse(response,res){const cookies=response.headers.getSetCookie();if(cookies.length)res.setHeader('set-cookie',cookies);res.writeHead(response.status,{...Object.fromEntries([...response.headers].filter(([key])=>key!=='set-cookie')),'cache-control':'no-store','x-content-type-options':'nosniff'});res.end(Buffer.from(await response.arrayBuffer()));}
