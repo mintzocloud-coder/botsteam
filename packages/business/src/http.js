@@ -43,14 +43,19 @@ export function createBusinessHttpHandler({authenticate,resolveWorkspace,resolve
       if(principal?.authenticated!==true||!principal.tenantId||!principal.actorId)throw new HttpError(401,'Unauthorized');
       const path=new URL(request.url).pathname;
       const exporting=request.method==='GET'&&/^\/business\/export\/[a-zA-Z0-9-]+$/.test(path);
+      const resourceKinds={campaigns:'marketing.campaign',support:'support.response',office:'office.draft',finance:'finance.report',industry:'industry.workflow',records:null};
+      const segments=path.startsWith('/business/')?path.slice(10).split('/'):[];
+      const reading=request.method==='GET'&&(segments[0]==='leads'||Object.hasOwn(resourceKinds,segments[0]))&&segments.length<=2;
+      const leadWrite=request.method==='POST'&&segments[0]==='leads'&&(segments.length===1||(segments.length===3&&['update','archive'].includes(segments[2])));
       const routes=['leads/plan','leads/import','campaign','support','office','finance','industry'];
       const route=path.startsWith('/business/')?path.slice(10):'';
-      if(!exporting&&(!routes.includes(route)||request.method!=='POST'))throw new HttpError(404,'Route unavailable');
-      const permission=exporting?'business:read':'business:write';
+      if(!exporting&&!reading&&!leadWrite&&(!routes.includes(route)||request.method!=='POST'))throw new HttpError(404,'Route unavailable');
+      const permission=exporting||reading?'business:read':'business:write';
       if(!principal.scopes?.includes(permission)||!principal.productRights?.includes('ai-staff'))throw new HttpError(403,'Permission denied');
       const workspace=await resolveWorkspace(principal);
       if(workspace.tenantId!==principal.tenantId)throw new HttpError(403,'Tenant denied');
       if(exporting){headers['content-disposition']='attachment; filename="business-evidence.json"';let record;try{record=workspace.read(path.split('/').at(-1),principal.tenantId);}catch{throw new HttpError(404,'Record unavailable');}return respond(200,record);}
+      if(reading){try{if(segments[0]==='leads')return respond(200,segments[1]?workspace.lead(segments[1],principal.tenantId):{items:workspace.leads(principal.tenantId)});const kind=resourceKinds[segments[0]];if(segments[1]){const record=workspace.read(segments[1],principal.tenantId);if(kind&&record.kind!==kind)throw Error('kind mismatch');return respond(200,record);}return respond(200,{items:workspace.list(kind,principal.tenantId)});}catch{throw new HttpError(404,'Record unavailable');}}
       const body=await readJson(request,maxBytes);
       if(typeof body.sourceId!=='string'||!body.sourceId)throw new HttpError(400,'Source ID required');
       const sourcePayload=route==='leads/import'?body.csv:{input:body.input,...(route==='office'?{calendar:body.calendar??[]}:{})};
@@ -58,7 +63,8 @@ export function createBusinessHttpHandler({authenticate,resolveWorkspace,resolve
       const source=await resolveSource(principal,body.sourceId,{operation:route,contentHash});
       if(source?.authorized!==true||source.id!==body.sourceId||source.contentHash!==contentHash||(source.tenantId&&source.tenantId!==principal.tenantId))throw new HttpError(403,'Source denied');
       let result;
-      if(route==='leads/import')result=workspace.importLeads(source,leadCsv(body.csv));
+      if(leadWrite){try{result=segments.length===1?workspace.createLead(source,body.input):workspace.updateLead(source,segments[1],body.input?.expectedRevision,segments[2]==='archive'?{archived:true}:body.input?.changes);}catch(error){if(/stale version/.test(error.message))throw new HttpError(409,'Lead changed; reload and retry');if(/source denied/i.test(error.message))throw new HttpError(403,'Lead source denied');throw error;}}
+      else if(route==='leads/import')result=workspace.importLeads(source,leadCsv(body.csv));
       else if(route==='leads/plan'){const lead=workspace.lead(body.input.recordId,principal.tenantId);if(lead.source.id!==source.id||lead.source.revision!==source.revision)throw new HttpError(403,'Lead source denied');result=workspace.planLead(body.input.recordId,body.input.expectedRevision,body.input.changes);}
       else if(route==='support')result=workspace.support(source,body.input.case,body.input.orders,body.input.policies,{canViewPii:principal.scopes.includes('business:pii')});
       else if(route==='office')result=workspace.office(source,body.input,body.calendar??[]);

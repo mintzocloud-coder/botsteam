@@ -35,3 +35,4 @@ export async function suspendExpiredGrace(client,{organizationId,now=new Date()}
 
 export async function readEntitlements(client,organizationId){return withTenant(client,organizationId,async c=>{const rows=(await c.query("SELECT price_id,quantity FROM botsteam.subscriptions WHERE organization_id=$1 AND state='active'",[organizationId])).rows;const subscriptions=rows.map(r=>({...prices[r.price_id],quantity:r.quantity}));if(subscriptions.some(p=>!p.id))throw Error('Unknown stored price');return {productRights:rights(subscriptions.map(p=>({product:p.product,state:'active'}))),sharedSlotCapacity:Math.max(0,...subscriptions.map(p=>p.baseSlots))+subscriptions.filter(p=>p.product==='shared-slot').reduce((sum,p)=>sum+p.quantity,0),commercialEvidence:'fixture-packaging-pending-DEP-07'};});}
 export {createCheckoutQuote,activateCheckoutReceipt} from './checkout.mjs';
+export {billingLifecycleMigration,receiveInvoiceWebhook,createBillingHandler} from './lifecycle.mjs';

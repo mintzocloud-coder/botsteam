@@ -1,9 +1,10 @@
 import {betterAuth} from 'better-auth';
+import {twoFactor} from 'better-auth/plugins';
 /** Official Better Auth owns session signatures, passwords, CSRF and origin validation. */
-export function createIdentity({database,baseURL,secret,trustedOrigins,emailAndPassword=false,cookiePrefix='botsteam-customer'}) {
+export function createIdentity({database,baseURL,secret,trustedOrigins,emailAndPassword=false,cookiePrefix='botsteam-customer',sendPasswordReset,sendVerificationEmail,requireEmailVerification=false}) {
  const url=new URL(baseURL);if(!database||typeof secret!=='string'||secret.length<32||!Array.isArray(trustedOrigins)||!trustedOrigins.includes(url.origin))throw Error('Identity configuration incomplete');
  if(url.protocol!=='https:'&&!['localhost','127.0.0.1'].includes(url.hostname))throw Error('Identity origin requires HTTPS');
- return betterAuth({database,baseURL,secret,trustedOrigins,emailAndPassword:{enabled:emailAndPassword},session:{cookieCache:{enabled:false}},advanced:{cookiePrefix,database:{generateId:'uuid'},useSecureCookies:url.protocol==='https:'}});
+ return betterAuth({database,baseURL,secret,trustedOrigins,emailAndPassword:{enabled:emailAndPassword,requireEmailVerification,...(sendPasswordReset?{sendResetPassword:sendPasswordReset}:{}),revokeSessionsOnPasswordReset:true},emailVerification:{...(sendVerificationEmail?{sendVerificationEmail}:{}),sendOnSignUp:!!sendVerificationEmail},plugins:[twoFactor({issuer:'BotsTeam',skipVerificationOnEnable:false})],session:{cookieCache:{enabled:false}},advanced:{cookiePrefix,database:{generateId:'uuid'},useSecureCookies:url.protocol==='https:'}});
 }
 /** membershipLookup must read active membership from authoritative storage for EVERY request. */
 export function createSessionResolver({auth,membershipLookup,now=()=>Date.now()}) {
@@ -31,3 +32,6 @@ export function createAdminSessionResolver({auth,adminLookup,now=()=>Date.now()}
 }
 
 export function createAdminIdentity(options){if(!options?.baseURL||!options.secret)throw Error('Admin identity configuration required');return createIdentity({...options,cookiePrefix:'botsteam-super-admin'});}
+
+/** Production composition must supply actual delivery adapters; no successful mail delivery is simulated. */
+export function createProductionIdentity(options){if(new URL(options.baseURL).protocol!=='https:'||typeof options.sendPasswordReset!=='function'||typeof options.sendVerificationEmail!=='function')throw Error('HTTPS and verified identity email delivery adapters required');return createIdentity({...options,emailAndPassword:true,requireEmailVerification:true});}

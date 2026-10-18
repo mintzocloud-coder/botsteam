@@ -7,3 +7,13 @@ CREATE INDEX IF NOT EXISTS session_user_idx ON identity.session(user_id);
 CREATE INDEX IF NOT EXISTS account_user_idx ON identity.account(user_id);
 REVOKE ALL ON SCHEMA identity FROM PUBLIC;
 REVOKE ALL ON ALL TABLES IN SCHEMA identity FROM PUBLIC;
+
+-- Official Better Auth two-factor plugin storage; secrets/codes are encrypted by the plugin.
+ALTER TABLE identity."user" ADD COLUMN IF NOT EXISTS two_factor_enabled boolean NOT NULL DEFAULT false;
+CREATE TABLE IF NOT EXISTS identity.two_factor (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),secret text NOT NULL,backup_codes text NOT NULL,
+ user_id uuid NOT NULL REFERENCES identity."user"(id) ON DELETE CASCADE,
+ verified boolean NOT NULL DEFAULT true,failed_verification_count integer NOT NULL DEFAULT 0,locked_until timestamptz
+);
+CREATE INDEX IF NOT EXISTS two_factor_user_idx ON identity.two_factor(user_id);
+CREATE INDEX IF NOT EXISTS two_factor_secret_idx ON identity.two_factor(secret);

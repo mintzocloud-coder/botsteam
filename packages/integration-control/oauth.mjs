@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {betterAuth} from 'better-auth';
-import {jwt} from 'better-auth/plugins';
+import {jwt,twoFactor} from 'better-auth/plugins';
 import {oauthProvider,oauthProviderAuthServerMetadata} from '@better-auth/oauth-provider';
 import {jwtVerify} from 'jose';
 import {oauthProviderResourceClient} from '@better-auth/oauth-provider/resource-client';
@@ -39,7 +39,7 @@ export function createIntegrationOAuth({database,baseURL,secret,trustedOrigins,r
    const g=await grantStore.resolve({organization_id:metadata?.organization_id,id:metadata?.grant_id,user_id:user?.id,client_id:metadata?.bound_client_id,resource,scopes:requested});if(!g)denied();
    return {organization_id:g.organization_id,grant_id:g.id};
   }});
- const auth=betterAuth({database,baseURL,secret,trustedOrigins,emailAndPassword:{enabled:emailAndPassword},session:{cookieCache:{enabled:false}},advanced:{cookiePrefix:'botsteam-customer',database:{generateId:'uuid'},useSecureCookies:origin.protocol==='https:'},plugins:[jwt(),plugin]});
+ const auth=betterAuth({database,baseURL,secret,trustedOrigins,emailAndPassword:{enabled:emailAndPassword},session:{cookieCache:{enabled:false}},advanced:{cookiePrefix:'botsteam-customer',database:{generateId:'uuid'},useSecureCookies:origin.protocol==='https:'},plugins:[jwt(),twoFactor({issuer:'BotsTeam',skipVerificationOnEnable:false}),plugin]});
  // Client management is a server-only provisioning operation. Do not expose these
  // HTTP routes even if an application later adds an admin plugin.
  const handler=request=>/\/(?:admin\/)?oauth2\/(?:.*client|register|.*resource)/.test(new URL(request.url).pathname)?Promise.resolve(new Response(null,{status:404})):auth.handler(request);

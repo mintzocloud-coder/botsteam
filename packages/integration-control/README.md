@@ -88,3 +88,12 @@ It cannot permit remote HTTP hosts. A real loopback Node HTTP server diagnostic
 verifies official signup cookie transport and discovery. The PostgreSQL diagnostic
 also runs authorize → signed consent → S256 PKCE code exchange, rejects missing
 PKCE, and rejects authorization-code replay; these remain fixture evidence.
+
+Apply `004_connection_slots.sql` after the foundation trust migrations and integration
+migrations. Wire `createVerifiedSlotBinder({loadEntitlements})` into the callback;
+`loadEntitlements(client, organization_id)` must read current billing authority on the
+provided transaction connection. Callback fixture evidence never consumes slots.
+OAuth `account_ids` continue to name integration connections. Use
+`loadCurrentAccountSlots({client, organization_id, account_ids})` inside the current
+tenant transaction to resolve their immutable foundation slot bindings. Missing,
+revoked, unassigned, fixture, or identity-mismatched mappings return no authority.
