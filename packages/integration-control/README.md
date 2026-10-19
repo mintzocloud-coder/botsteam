@@ -97,3 +97,20 @@ OAuth `account_ids` continue to name integration connections. Use
 `loadCurrentAccountSlots({client, organization_id, account_ids})` inside the current
 tenant transaction to resolve their immutable foundation slot bindings. Missing,
 revoked, unassigned, fixture, or identity-mismatched mappings return no authority.
+
+`credentials.mjs` exports `createScopedMarketplaceReadClientResolver`, an independent
+server-only vault boundary. It accepts current transactional policy/reference
+loaders, an injected vault reader, and an SDK factory (for example a wrapper around
+`createAmazonReadClient`). Policy must return `published`, `readAllowed`, and
+`regions`; the reference loader returns `{binding,reference,refVersion,revoked}`.
+The vault reader must return the exact `{binding,reference,refVersion}` plus
+`accessToken` and an explicit `expiresAt`. Binding contains organizationId,
+connectionId, provider, region, sellerId and marketplaceId, all from server routing.
+
+Each SDK token callback checks the current connected live-read identity and
+published provider policy before vault access, then repeats those checks after
+vault IO and rejects reference rotation, expiration, reconnect or revocation.
+Transactions and SQL checkouts end before vault/SDK IO. Tokens remain only in the
+server SDK callback; sanitized errors contain no vault exceptions. This module
+does not implement OAuth exchange, vault storage/rotation, or token refresh. Those
+adapters and live provider proof remain deployment requirements; tests use fixtures.

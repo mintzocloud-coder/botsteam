@@ -1,3 +1,4 @@
+export {createScopedMarketplaceReadClientResolver} from './credentials.mjs';
 export {connectionSlotsMigration,createVerifiedSlotBinder,loadCurrentAccountSlots} from './slots.mjs';
 import {randomUUID,randomBytes,createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';

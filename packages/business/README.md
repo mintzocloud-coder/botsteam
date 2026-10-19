@@ -49,3 +49,15 @@ conversion. Duplicate references are excluded from totals and reported;
 missing costs remain explicit uncertainties. Unsafe input totals and subtraction
 overflow are rejected. The comparison includes both reports' record/source
 revision and digest lineage, anomalies and uncertainties.
+
+Support case lifecycle: `POST /business/support/:id/resolve` and `/reopen`
+accept `{sourceId,input:{expectedRevision,reason}}`. Each command requires its
+own exact input content grant plus a current `resolveRecordSource` grant for
+the original case provenance. Resolve changes an open/escalated case to
+`resolved`; reopen changes a resolved case to `draft`. Repeated or stale
+transitions return 409. Original source identity remains unchanged; typed audit
+events retain the reason and command source. These operations record internal
+case state and do not deliver messages or trigger financial actions.
+Support assignment via `/update` additionally requires a server-owned
+`resolveMember(principal,id)` returning `{id,tenantId,active:true}` for a current
+member of the actor's tenant. Absent or inactive membership is rejected.

@@ -1,0 +1,11 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {PGlite} from '@electric-sql/pglite';import {staffMigration} from '../../packages/ai/workspace.mjs';import {createRoutineRelay} from './routine-relay.mjs';
+const org='00000000-0000-4000-8000-000000000001',routine='00000000-0000-4000-8000-000000000002',entry='00000000-0000-4000-8000-000000000003';
+async function fixture(run){const db=new PGlite();try{await db.exec(staffMigration);await db.query("INSERT INTO bt_workspace_routines(id,organization_id,actor_id,name,objective,schedule,time_zone) VALUES($1,$2,$1,'daily','Observe','0 7 * * *','UTC')",[routine,org]);await db.query("INSERT INTO bt_workspace_routine_outbox(id,organization_id,routine_id,revision,payload) VALUES($1,$2,$3,1,'{}')",[entry,org,routine]);await run(db);}finally{await db.close();}}
+test('network runs outside transaction, invalid receipt and errors leave intent pending',()=>fixture(async db=>{
+ let active=false;const wrapped={transaction:fn=>db.transaction(async tx=>{active=true;try{return await fn(tx);}finally{active=false;}})};
+ for(const send of [async()=>undefined,async()=>{throw Error('offline');},async i=>({accepted:true,organizationId:org,routineId:routine,revision:i.revision+1})]){await assert.rejects(createRoutineRelay({db:wrapped,syncSchedule:async i=>{assert.equal(active,false);return send(i);}})({organization_id:org}));assert.equal((await db.query('SELECT published_at FROM bt_workspace_routine_outbox')).rows[0].published_at,null);}
+}));
+test('projection changes during network cannot ACK stale revision; replay sends latest paused state',()=>fixture(async db=>{
+ let calls=0;const relay=createRoutineRelay({db,syncSchedule:async input=>{calls++;if(calls===1)await db.query('UPDATE bt_workspace_routines SET revision=2,enabled=false');else{assert.equal(input.revision,2);assert.equal(input.paused,true);}return {accepted:true,organizationId:org,routineId:routine,revision:input.revision};}});
+ assert.deepEqual(await relay({organization_id:org}),{published:0});assert.equal((await db.query('SELECT published_at FROM bt_workspace_routine_outbox')).rows[0].published_at,null);assert.deepEqual(await relay({organization_id:org}),{published:1});assert.equal(calls,2);
+}));

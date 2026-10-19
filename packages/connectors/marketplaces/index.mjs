@@ -1,3 +1,4 @@
+export {createAmazonOperationalReadClient} from './amazon-reads.mjs';
 /** Trusted adapter contract. No caller-provided URLs, credentials or verified identity. */
 export function createFixtureMarketplaceAdapter({seller_id='fixture-seller',marketplace_id='fixture-marketplace'}={}) {
  return Object.freeze({evidence_level:'fixture',async beginAuthorization({state}) {return {authorization_url:`https://fixture.invalid/authorize?state=${encodeURIComponent(state)}`};},async completeAuthorization({code}) {if(code!=='fixture-authorized')throw Error('Authorization rejected');return {seller_id,marketplace_id,evidence_level:'fixture',receipt:'fixture-consent'};},async observe(){return {healthy:true,evidence_level:'fixture',receipt:'fixture-read-only-observation'};},async revoke(){return {revoked:true,evidence_level:'fixture'};},async test(){return {ok:true,read_only:true,evidence_level:'fixture',receipt:'fixture-read-test'};}});

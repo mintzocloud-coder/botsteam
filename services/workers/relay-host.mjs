@@ -13,7 +13,7 @@ export function createRelayHost({listOrganizations,relays,intervalMs=1000}){
   active=true;
   try{
    signal?.throwIfAborted();const organizations=await listOrganizations({signal});
-   if(!Array.isArray(organizations)||organizations.some(org=>typeof org!=='string'||!uuid.test(org)))throw Error('Invalid organization discovery result');
+   if(!Array.isArray(organizations)||organizations.length>200||organizations.some(org=>typeof org!=='string'||!uuid.test(org)))throw Error('Invalid organization discovery result');
    const results=[];
    for(const organization_id of new Set(organizations.map(org=>org.toLowerCase()))){
     for(const [name,relay] of configured){signal?.throwIfAborted();const result=await relay({organization_id});results.push({organizationId:organization_id,relay:name,result});}

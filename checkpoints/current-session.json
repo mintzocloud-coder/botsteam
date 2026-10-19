@@ -2,9 +2,9 @@
   "schema": 1,
   "project": "BotsTeam 2.0",
   "phase": "A_FUNCTIONAL_IMPLEMENTATION_IN_PROGRESS",
-  "recorded_at": "2026-10-19T21:52:13.713708+00:00",
-  "canonical_base": "ca9c51b0be173d5ef4aee1dd5094314d544e3a21",
-  "local_source_head": "d5438befb162bf5f9fb1688c1fcdf0dde8842a50",
+  "recorded_at": "2026-10-19T21:58:54.544838+00:00",
+  "canonical_base": "288256eb17e1ef8f11bfa1fc99670132d006ac4b",
+  "local_source_head": "60b52b36ad7b5c614952dec37dccbc2ead34f4cd",
   "full_product_complete": false,
   "full_modules_acceptance_verified": 0,
   "scope": {
@@ -35,7 +35,14 @@
     "trusted exact-span Telegram caption extraction preserving immutable evidence",
     "durable evidenced finance report comparison and typed customer controls",
     "marketplace-specific MCP read factory with authority transactions released before SDK IO",
-    "measured telemetry instrumentation and explicit-permission admin aggregate endpoint"
+    "measured telemetry instrumentation and explicit-permission admin aggregate endpoint",
+    "Temporal routine compare-and-swap projection with stale-pause protection and safe relay composition",
+    "native Morning Brief, notification acknowledgement and verified organization switch with tenant state clearing",
+    "source-governed support resolution/reopen and active member assignment",
+    "independently reviewed exact-target marketplace schema resolver and category selection",
+    "scoped versioned server vault credential resolution; bounded Amazon inventory/listing read SDK",
+    "admin tenant telemetry screen and strictly forwarded query selectors",
+    "durable encrypted export preparation reservation, bounded cancellable private upload contract, expiration revocation/cleanup retries"
   ],
   "targeted_diagnostics_passed": [
     "official TOTP and recovery code single-use database flow",
@@ -50,26 +57,34 @@
   ],
   "phase_b_comprehensive_campaign": "NOT_STARTED_PENDING_FUNCTIONAL_FREEZE",
   "pending_current_work": [
-    "durable delegated read/draft skill execution",
-    "personal export runtime surface and encrypted store configuration",
-    "remaining native device, live voice, integration authorization and production recovery proof"
+    "Hosted MCP inventory/listing tool binding to current published contracts",
+    "Complete remaining approved business/industry packs, approved action planning and all customer/admin screens against authoritative module requirements",
+    "Reviewed raw Telegram field mapping publication/composition and bulk/album end-to-end completion",
+    "Voice capture/provider transport, Windows/Android platform capabilities and device validation",
+    "Complete full module implementation before Phase B 96/60/114 acceptance campaign"
   ],
   "blocked_evidence": [
     "live provider/marketplace credentials and authorized integration proofs",
     "production nonowner DB roles, vault, mail/object storage delivery proof",
     "Windows/Android device builds and real browser/device acceptance",
-    "unresolved moderate transitive dependency advisories from prior audit"
+    "unresolved moderate transitive dependency advisories from prior audit",
+    "Private object store must honor upload AbortSignal/deadline and settle after irrevocable cancellation; live proof pending",
+    "Current Amazon Orders contract not implemented; deprecated v0 intentionally omitted"
   ],
   "continuity": "GitHub main is canonical; each verified code batch uploaded with non-force expected-head lease. No unattended continuation claimed.",
   "latest_targeted_diagnostics": {
-    "passed": 11,
+    "passed": 6,
     "failed": 0,
-    "scope": "delegation scheduling,relay host,workforce runtime,admin telemetry,worker shutdown lifecycle; agent-specific diagnostics recorded in commits"
+    "scope": "personal export SQL, export retention, shared data/CRM HTTP runtime, worker shutdown; earlier affected proxy/schedule/workforce cohort 17/17 passed"
   },
   "recovery": {
     "source": "canonical GitHub ca9c51b",
     "tracked_files_restored": 333,
     "old_scratch_preserved": true,
     "local_only_previous_batch_not_recoverable": true
+  },
+  "compilation": {
+    "web_next_webpack": "passed",
+    "native_vite": "passed; real platform/device proof pending"
   }
 }
