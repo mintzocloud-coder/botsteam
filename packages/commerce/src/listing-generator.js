@@ -8,7 +8,7 @@ export function generateListingDraft({target,sources,schema}) {
   for(const [name,rule] of Object.entries(definitions)){
    if(!rule||typeof rule!=='object'||Object.keys(rule).some(key=>!['type','title','description','enum','minLength','maxLength','minimum','maximum','items'].includes(key))||!['string','number','integer','boolean','array'].includes(rule.type)){issues.push({code:'UNSUPPORTED_SCHEMA',field:name});continue;}
    const candidates=[];
-   for(const source of sources){const raw=source.content?.fields?.[name];if(raw===undefined)continue;const value=raw&&typeof raw==='object'&&!Array.isArray(raw)&&Object.hasOwn(raw,'value')?raw.value:raw;if(value===null||value===undefined)continue;candidates.push({value,factuality:'source',sourceAsset:source.source_id,sourceRevision:source.revision});}
+   for(const source of sources){const raw=source.content?.fields?.[name];if(raw===undefined)continue;const value=raw&&typeof raw==='object'&&!Array.isArray(raw)&&Object.hasOwn(raw,'value')?raw.value:raw;if(value===null||value===undefined)continue;const provenance=raw?.mappingRevision?Object.fromEntries(['sourcePath','sourceStart','sourceEnd','sourceDigest','mappingRevision'].map(key=>[key,raw[key]])):{};candidates.push({value,factuality:'source',sourceAsset:source.source_id,sourceRevision:source.revision,...provenance});}
    if(!candidates.length){if(required.includes(name))issues.push({code:'MISSING_FACT',field:name});continue;}
    const fact=candidates[0];if(candidates.some(c=>JSON.stringify(c.value)!==JSON.stringify(fact.value))){issues.push({code:'CONFLICTING_FACT',field:name});continue;}
    const value=fact.value;

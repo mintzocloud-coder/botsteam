@@ -1,10 +1,13 @@
+import {randomUUID} from 'node:crypto';
+import {createTelemetryInstrumentation} from '../../packages/observability/index.mjs';
+import {createWorkerRelayService} from './relay-service.mjs';
 import {ProviderRouter} from '../../packages/connectors/index.js';
 import {analyzeWithMastra} from '../../packages/ai/mastra-activity.mjs';
 import {createDelegatedSkillActivities} from './delegated-skill.mjs';
 import {createPersistedActivities} from './persisted-activities.mjs';
 import {startWorker} from './start-worker.mjs';
 /** SDK adapters are constructed inside activities from vault references. Nothing secret enters workflow inputs/history. */
-export function createWorkerService({db,taskRepository,resolveAuthority,resolveRoute,resolveSdkAdapter,dispatchJournaled,verifyIndependent,planIntent,observeAuthorized,recordSourceFindings,assertRuntimeAllowed,resolveApprovalDecision,delegatedSkillOptions={},temporal={}}){
+export function createWorkerService({db,taskRepository,resolveAuthority,resolveRoute,resolveSdkAdapter,dispatchJournaled,verifyIndependent,planIntent,observeAuthorized,recordSourceFindings,assertRuntimeAllowed,resolveApprovalDecision,delegatedSkillOptions={},telemetryOptions,relayOptions,temporal={}}){
  const analyze=typeof resolveRoute==='function'&&typeof resolveSdkAdapter==='function'?async({command,context,maxSteps,authority})=>{
  const route=await resolveRoute({organization_id:command.organization_id,actor_id:command.actor_id,kind:'chief-analysis'});if(!route)return null;
  if(!route.credential_ref||!route.grant||!route.provider_id||!route.model||!route.region||!route.budget_reservation_id)throw Error('Incomplete server provider route');
@@ -18,7 +21,30 @@ export function createWorkerService({db,taskRepository,resolveAuthority,resolveR
  return response.status==='analyzed'?response.result:null;
  }:undefined;
  const activities={...createDelegatedSkillActivities({...delegatedSkillOptions,db,assertRuntimeAllowed}),...createPersistedActivities({db,taskRepository,resolveAuthority,analyze,planIntent,dispatchJournaled,verifyIndependent,observeAuthorized,recordSourceFindings,assertRuntimeAllowed,resolveApprovalDecision})};
- return {activities,async start(){return startWorker({...temporal,activities});}};
+ if(telemetryOptions){
+  const instrument=createTelemetryInstrumentation({...telemetryOptions,db});
+  for(const [name,activity] of Object.entries(activities))activities[name]=async input=>{
+   const organizationId=input?.organizationId;
+   if(typeof organizationId!=='string'||! /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(organizationId))return activity(input);
+   const metadata={organizationId,requestId:randomUUID()};
+   if(typeof input.taskRef==='string')metadata.taskId=input.taskRef;
+   return instrument(metadata,()=>activity(input));
+  };
+ }
+ const relayHost=relayOptions?createWorkerRelayService({...relayOptions,db,taskRepository,assertRuntimeAllowed,taskQueue:temporal.taskQueue}):null;
+ return {activities,relayHost,async start(){return startWorker({...temporal,activities});}};
 }
 /** CLI host calls this with a module exporting non-secret composition dependencies; secrets stay in its vault. */
-export async function runWorkerService(options){const runtime=await createWorkerService(options).start();try{await runtime.run();}finally{await runtime.connection.close();}}
+export async function runWorkerRuntime(service){
+ const runtime=await service.start(),controller=new AbortController();let running,relay;
+ try{
+  running=runtime.run();
+  if(service.relayHost){relay=service.relayHost.run({signal:controller.signal});await Promise.race([running,relay]);}else await running;
+ }finally{
+  controller.abort();
+  if(runtime.worker?.getState()==='RUNNING')runtime.worker.shutdown();
+  await Promise.allSettled([running,relay]);
+  await runtime.connection.close();
+ }
+}
+export async function runWorkerService(options){return runWorkerRuntime(createWorkerService(options));}

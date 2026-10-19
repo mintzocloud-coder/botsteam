@@ -35,3 +35,17 @@ CRM mutations: `POST /business/leads` accepts `{sourceId,input:{name,email}}`; `
 Draft revision edits: `POST /business/{support,campaigns,office}/:id/update` accepts `{sourceId,input:{expectedRevision,changes}}`. The same routes can be addressed under `/business/records/{kind}/:id/update`, with typed lists/details at `GET /business/records/{kind}[/id]`. Support edits allow `response`, `lifecycle` (`draft|escalated|resolved`), `assignee`, and nullable UTC `dueAt`. Campaign edits allow `content`, `subject`, and `status` (`draft|review|archived`). Office edits allow `title`, `body`, `subject`, `status`, UTC `start`/`end`, and `timezone`; event intervals must remain valid. Financial records cannot be edited. Identity, source evidence, and verified facts remain fixed; the exact record revision increments, digest is recomputed, and an audit event is persisted. Source hashing uses the exact requested route and `{input}` as above. `POST /business/office` also accepts message drafts (`kind:'message'`, `subject`, `body`, `timezone`, and verified `participants`); these have no delivery action.
 
 When source grants have immutable hashes, configure server-owned `resolveRecordSource(principal,{id,revision})` on the HTTP handler/service. Updates use a new command `sourceId` authorized against the update's exact content hash; the handler independently loads the original record provenance and revalidates it through this callback. The callback must return `{authorized:true,id,revision,tenantId}` only for a still-authorized persisted grant in the principal's tenant. Original provenance stays unchanged; update evidence records the new command grant. Without this callback, legacy same-source updates still require the command grant's identity to match original provenance.
+
+Finance Phase A: `POST /business/finance/reports` accepts the existing
+`{sourceId,input:{period,taxBasis,rows}}` input and returns the persisted
+`finance.report` envelope (ID, revision, digest, versioned source and payload).
+The existing `POST /business/finance` retains its payload-only response.
+`GET /business/finance/compare?baselineId=...&currentId=...` requires read
+permission and a server `resolveRecordSource` resolver authorizing both stored
+source IDs/revisions for the current actor on every request. Comparison is never
+persisted and performs no financial writes. Equal tax bases are required;
+actual and estimated minor-unit deltas remain separated by currency, with no FX
+conversion. Duplicate references are excluded from totals and reported;
+missing costs remain explicit uncertainties. Unsafe input totals and subtraction
+overflow are rejected. The comparison includes both reports' record/source
+revision and digest lineage, anomalies and uncertainties.

@@ -1,3 +1,4 @@
+import {createAdminTelemetryLookup} from '../../packages/admin/telemetry.mjs';
 import {createServer} from 'node:http';import {randomUUID} from 'node:crypto';
 import {toNodeHandler} from 'better-auth/node';
 import {createFixturePostgresIdentity} from '../../packages/identity/fixture-postgres.mjs';
@@ -34,7 +35,7 @@ export async function createDevelopmentRuntime({dataDir,baseURL,secret,fixtureAi
  membershipLookup:async({organizationId,userId})=>{const row=(await db.query('SELECT * FROM botsteam.memberships WHERE organization_id=$1 AND user_id=$2 AND active=true',[organizationId,userId])).rows[0];return row?{organizationId:row.organization_id,userId:row.user_id,role:row.role,active:row.active}:null;},
  defaultOrganizationLookup:async({userId})=>(await db.query('SELECT organization_id FROM botsteam.memberships WHERE user_id=$1 AND active=true ORDER BY organization_id LIMIT 1',[userId])).rows[0]?.organization_id,
  entitlementLookup:async({organizationId})=>fixtureAiStaff?['ai-staff']:db.transaction(async tx=>{await tx.query("SELECT set_config('app.organization_id',$1,true)",[organizationId]);return (await readEntitlementsInTransaction(tx,organizationId)).productRights;})});
- const admin=adminOptions?await createDevelopmentAdminRuntime({...createAdminReadModels({customerDb:db}),...adminOptions,baseURL,customerSecret:secret,customerDataDir:dataDir,trustedWebOrigins}):null;
+ const admin=adminOptions?await createDevelopmentAdminRuntime({...createAdminReadModels({customerDb:db}),telemetryLookup:createAdminTelemetryLookup({customerDb:db}),...adminOptions,baseURL,customerSecret:secret,customerDataDir:dataDir,trustedWebOrigins}):null;
  const registry=admin?createPublishedRegistryResolver({db:admin.db,resolveAdapter:resolveIntegrationAdapter}):null;
  const workforce=admin?createWorkforceResolvers({adminDb:admin.db}):{};
  const mcp=mcpOptions?createCustomerMcpService(mcpOptions):null;

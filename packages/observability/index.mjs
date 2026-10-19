@@ -33,3 +33,31 @@ export function createPrivilegedTelemetryReader({db,authorizeCurrentPermission,c
  if(typeof authorizeCurrentPermission!=='function')throw Error('Current telemetry permission adapter required');
  return async({principal,organizationId,from,to,limit})=>{if(await authorizeCurrentPermission({principal,organizationId,permission:'ops.telemetry.read'})!==true)reject('telemetry_read_denied');const b=bounds({from,to,limit},clock);return withTenant(db,organizationId,c=>aggregate(c,organizationId,b));};
 }
+
+const instrumentationFields=new Set(['organizationId','actorId','requestId','taskId','providerId','modelId','evidenceRefs']);
+/** Server-owned metadata only. Operation inputs, results and exception contents never enter telemetry. */
+export function createTelemetryInstrumentation({db,write=appendTelemetryObservation,monotonicNow=()=>performance.now(),onTelemetryFailure=()=>{}}){
+ if(typeof write!=='function'||typeof monotonicNow!=='function'||typeof onTelemetryFailure!=='function')throw Error('Invalid telemetry adapter');
+ return async function instrument(metadata,operation){
+  if(!metadata||typeof metadata!=='object'||Array.isArray(metadata)||Reflect.ownKeys(metadata).some(k=>!instrumentationFields.has(k)))reject('invalid_telemetry_fields');
+  // Copy the allowlist before executing user work, including a detached evidence array.
+  const {organizationId,actorId=null,requestId,taskId,providerId,modelId}=metadata;
+  if(typeof organizationId!=='string'||!uuid.test(organizationId))reject('invalid_telemetry_organization');
+  if(actorId!==null&&(typeof actorId!=='string'||!uuid.test(actorId)))reject('invalid_telemetry_actor');
+  const observation={kind:'span',requestId,taskId,providerId,modelId,status:'ok',estimated:false,evidenceRefs:metadata.evidenceRefs===undefined?[]:Array.isArray(metadata.evidenceRefs)?[...metadata.evidenceRefs]:metadata.evidenceRefs};
+  validate(observation);
+  if(typeof operation!=='function')reject('invalid_telemetry_operation');
+  const failure=async()=>{try{await onTelemetryFailure('telemetry_write_failed');}catch{ /* Diagnostics must never replace the operation outcome. */ }};
+  let started;
+  try{started=monotonicNow();}catch{ /* A failed timer is handled like a failed writer. */ }
+  let result,error,failed=false;
+  try{result=await operation();}catch(e){failed=true;error=e;}
+  try{
+   const ended=monotonicNow(),durationMs=Math.round(ended-started);
+   if(!Number.isFinite(started)||!Number.isFinite(ended)||ended<started||!Number.isSafeInteger(durationMs)||durationMs>86400000)throw Error('Invalid telemetry timer');
+   await write(db,{organizationId,actorId,observation:{...observation,status:failed?'error':'ok',durationMs}});
+  }catch{await failure();}
+  if(failed)throw error;
+  return result;
+ };
+}

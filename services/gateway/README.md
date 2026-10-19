@@ -45,3 +45,18 @@ current authority checks immediately before calling each SDK adapter. Read resul
 retain adapter evidence; this service does not label injected results as live proof.
 Writes must use the separate trusted gateway journal/approval composition and are
 not published by this read resource.
+
+`marketplace-read.js` supplies the concrete read-only hosted descriptor
+`amazon.marketplace-participations.read@1` (`marketplace:read`) and its exported
+registry contract. Publish that contract and pass the factory's tools to
+`createCustomerMcpService`. Its resolver receives only the current server-owned
+organization, connection, provider, region, seller and marketplace identities;
+production resolvers can use `createAmazonReadClient` with a vault token callback.
+The adapter rechecks the grant, bound live-read connection/assigned slot, current
+membership, product rights, provider consent and published version before invoking
+that resolver. After credential resolution it rechecks authority and the exact
+server binding in a new transaction. Both transactions commit and release their
+connection before SDK network IO; no database transaction spans a provider read.
+Results include only the bound marketplace and preserve the SDK's
+evidence level. Signed-token tests use fixture SDK results and establish no live
+provider evidence or marketplace writes.

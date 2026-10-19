@@ -8,7 +8,7 @@ export function redact(value){if(Array.isArray(value))return value.map(redact);i
 function validateBody(value){if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Object body required');const walk=(v)=>{for(const [k,x]of Object.entries(v)){if(secret.test(k)&&!k.endsWith('VaultRef'))throw Error('Use vault references; inline secrets forbidden');if(x&&typeof x==='object')walk(x);}};walk(value);if(JSON.stringify(value).length>65536)throw Error('Body too large');return value;}
 const json=(data,status=200)=>Response.json(data,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff'}});
 /** db must be a dedicated connection or implement transaction(work). No customer principal is accepted. */
-export function createAdminHandler({db,resolveAdminPrincipal,now=()=>new Date(),diagnosticsLookup=async()=>({}),customerLookup,operationsLookup,subscriptionLookup=async()=>[],verifyEvidence=async()=>false,runtimeControl=async()=>({applied:false,reason:'Runtime adapter unavailable'})}){
+export function createAdminHandler({db,resolveAdminPrincipal,now=()=>new Date(),diagnosticsLookup=async()=>({}),customerLookup,operationsLookup,telemetryLookup,subscriptionLookup=async()=>[],verifyEvidence=async()=>false,runtimeControl=async()=>({applied:false,reason:'Runtime adapter unavailable'})}){
  if(!db?.query||typeof resolveAdminPrincipal!=='function')throw Error('Admin DB and separate resolver required');
  const transaction=async work=>{if(db.transaction)return db.transaction(work);await db.query('BEGIN');try{const r=await work(db);await db.query('COMMIT');return r;}catch(e){await db.query('ROLLBACK');throw e;}};
  return async function handle(request){
@@ -22,6 +22,17 @@ export function createAdminHandler({db,resolveAdminPrincipal,now=()=>new Date(),
    if(section==='audit'){if(write)return json({error:'Audit is append only'},405);const q=(url.searchParams.get('q')||'').slice(0,120);return json({items:redact((await db.query('SELECT * FROM botsteam_admin.audit WHERE actor ILIKE $1 OR resource_id ILIKE $1 ORDER BY created_at DESC LIMIT 100',[`%${q}%`])).rows)});}
    if(section==='subscriptions'&&!write)return json({items:redact(await subscriptionLookup({admin:{...p,permissions}})),paymentWritesEnabled:false});
    if(section==='customers'&&!arg&&!write&&customerLookup)return json({items:redact(await customerLookup({admin:{...p,permissions}})),allowedActions:permissions});
+   if(section==='operations'&&arg==='telemetry'&&!action&&!write){
+    if(!can('operations:telemetry:read'))return json({error:'Telemetry permission required'},403);
+    if(typeof telemetryLookup!=='function')return json({error:'Telemetry reader unavailable'},503);
+    const organizationId=url.searchParams.get('organizationId');
+    if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(organizationId??''))return json({error:'Organization required'},422);
+    for(const key of url.searchParams.keys())if(!['organizationId','from','to','limit'].includes(key)||url.searchParams.getAll(key).length!==1)return json({error:'Invalid telemetry query'},422);
+    const query={organizationId,admin:{...p,permissions}};
+    for(const key of ['from','to'])if(url.searchParams.has(key))query[key]=url.searchParams.get(key);
+    if(url.searchParams.has('limit'))query.limit=Number(url.searchParams.get('limit'));
+    return json({telemetry:await telemetryLookup(query)});
+   }
    if(section==='operations'&&!arg&&!write&&operationsLookup)return json({items:redact((await db.query("SELECT * FROM botsteam_admin.resources WHERE section='operations' ORDER BY updated_at DESC LIMIT 100")).rows),queues:redact(await operationsLookup({admin:{...p,permissions}})),allowedActions:permissions});
    if(section==='customers'&&arg==='diagnostics'&&!write){const customerId=url.searchParams.get('customerId');if(!customerId||!can('customers:support'))return json({error:'Scoped support permission required'},403);const grant=(await db.query("SELECT body FROM botsteam_admin.resources WHERE section='support-grants' AND id=$1 AND state='active'",[`${p.userId}:${customerId}`])).rows[0]?.body;if(!grant||Date.parse(grant.expiresAt)<=now().getTime())return json({error:'Active customer-scoped support grant required'},403);return json({customerId,diagnostics:redact(await diagnosticsLookup({customerId,grant})),impersonation:false});}
    const registry=section==='registries';if(registry&&!kinds.has(arg))return json({error:'Unknown registry'},404);const store=registry?`registry:${arg}`:section;const id=registry?path[2]:arg;const op=registry?path[3]:action;

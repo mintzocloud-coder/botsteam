@@ -1,5 +1,6 @@
 import {computeCommerceInsights} from './insights.js';
 import {generateListingDraft} from './listing-generator.js';
+import {extractSourceFields} from './source-field-extractor.js';
 import {GroupingReviews} from './grouping.js';
 import {normalizeCommerceReport} from './report-normalizers.js';
 import {randomUUID} from 'node:crypto';
@@ -18,7 +19,7 @@ async function bodyOf(request){const reader=request.body?.getReader();requireVal
 /** Durable, tenant-scoped workspace. External actions are represented solely by immutable intents.
  * resolvePrincipal authenticates and verifies CSRF; createCentralIntent is the trusted commerce-to-central adapter.
  */
-export function createCommerceHandler({db,resolvePrincipal,createCentralIntent,resolveListingSchema,scanner,allowedOrigins=[]}){
+export function createCommerceHandler({db,resolvePrincipal,createCentralIntent,resolveListingSchema,resolveSourceFieldMapping,scanner,allowedOrigins=[]}){
  if(!db?.transaction||typeof resolvePrincipal!=='function')throw Error('Transactional DB and principal resolver required');
  return async request=>{const reply=(status,data)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});
  try{
@@ -48,8 +49,13 @@ export function createCommerceHandler({db,resolvePrincipal,createCentralIntent,r
  requireValue(Array.isArray(payload.source_refs)&&payload.source_refs.length>0&&payload.source_refs.length<=100,'Exact source references required');
  const sources=[];const seen=new Set();for(const ref of payload.source_refs){requireValue(typeof ref.source_id==='string'&&Number.isSafeInteger(ref.revision)&&ref.revision>0&&!seen.has(ref.source_id),'Unique exact source references required');seen.add(ref.source_id);
  const source=(await tx.query('SELECT r.source_id,r.revision,r.content FROM commerce.source_revision r JOIN commerce.source_record s ON s.tenant_id=r.tenant_id AND s.source_id=r.source_id AND s.revision=r.revision WHERE r.tenant_id=$1 AND r.source_id=$2 AND r.revision=$3 FOR SHARE OF s',[principal.tenant_id,ref.source_id,ref.revision])).rows[0];requireValue(source,'Current exact source revision required');sources.push(source);}
+ const extractionIssues=[];const projected=[];
+ for(const source of sources){
+ const raw=source.content;const needsMapping=raw&&(Object.hasOwn(raw,'caption')||Object.hasOwn(raw,'text')||Object.hasOwn(raw,'message_id')||Object.hasOwn(raw,'items'));
+ if(needsMapping){const mapping=typeof resolveSourceFieldMapping==='function'?await resolveSourceFieldMapping({principal,target:structuredClone(payload.target),source:structuredClone(source),tx}):null;const extracted=extractSourceFields({source,mapping});projected.push(extracted.source);extractionIssues.push(...extracted.issues);}else projected.push(source);
+ }
  let schema=null;if(typeof resolveListingSchema==='function')schema=await resolveListingSchema({principal,target:structuredClone(payload.target),tx});
- payload=generateListingDraft({target:payload.target,sources,schema});state=payload.issues.length?'review':'ready';
+ payload=generateListingDraft({target:payload.target,sources:projected,schema});payload.issues.push(...extractionIssues);state=payload.issues.length?'review':'ready';
  }else if(kind==='draft'){
  requireValue(payload.fields&&payload.target,'Fields and target required');requireValue(payload.target.org===principal.tenant_id,'Target tenant mismatch');listingKey(payload.target);
  const issues=readiness(payload.fields,['title','brand','description']);for(const ref of payload.source_refs??[]){const source=(await tx.query('SELECT revision FROM commerce.source_record WHERE tenant_id=$1 AND source_id=$2',[principal.tenant_id,ref.source_id])).rows[0];requireValue(source&&Number(source.revision)===ref.revision,'Current source revision required');}

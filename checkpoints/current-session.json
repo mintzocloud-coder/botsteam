@@ -2,9 +2,9 @@
   "schema": 1,
   "project": "BotsTeam 2.0",
   "phase": "A_FUNCTIONAL_IMPLEMENTATION_IN_PROGRESS",
-  "recorded_at": "2026-10-18T23:36:17.211233+00:00",
-  "canonical_base": "a35b6010d6798c24cb3bbf8ebd4a4ad3a74d6faf",
-  "local_source_head": "a0f92987971db59512506ac93246524d3e15b321",
+  "recorded_at": "2026-10-19T21:52:13.713708+00:00",
+  "canonical_base": "ca9c51b0be173d5ef4aee1dd5094314d544e3a21",
+  "local_source_head": "d5438befb162bf5f9fb1688c1fcdf0dde8842a50",
   "full_product_complete": false,
   "full_modules_acceptance_verified": 0,
   "scope": {
@@ -29,7 +29,13 @@
     "encrypted personal export with explicit consent and one-use verified downloads; deletion remains held",
     "versioned memory correction with stale/revoked source filtering",
     "current actor-bound provider route and SDK dispatch authority",
-    "immutable tenant telemetry with permissioned measured/estimated aggregates"
+    "immutable tenant telemetry with permissioned measured/estimated aggregates",
+    "durable delegation Temporal outbox and abortable relay host, worker shutdown supervision",
+    "structured catalog and memory correction/history screens",
+    "trusted exact-span Telegram caption extraction preserving immutable evidence",
+    "durable evidenced finance report comparison and typed customer controls",
+    "marketplace-specific MCP read factory with authority transactions released before SDK IO",
+    "measured telemetry instrumentation and explicit-permission admin aggregate endpoint"
   ],
   "targeted_diagnostics_passed": [
     "official TOTP and recovery code single-use database flow",
@@ -56,8 +62,14 @@
   ],
   "continuity": "GitHub main is canonical; each verified code batch uploaded with non-force expected-head lease. No unattended continuation claimed.",
   "latest_targeted_diagnostics": {
-    "passed": 7,
+    "passed": 11,
     "failed": 0,
-    "scope": "memory versions, provider routing, telemetry RLS, personal export HTTP, workforce runtime"
+    "scope": "delegation scheduling,relay host,workforce runtime,admin telemetry,worker shutdown lifecycle; agent-specific diagnostics recorded in commits"
+  },
+  "recovery": {
+    "source": "canonical GitHub ca9c51b",
+    "tracked_files_restored": 333,
+    "old_scratch_preserved": true,
+    "local_only_previous_batch_not_recoverable": true
   }
 }

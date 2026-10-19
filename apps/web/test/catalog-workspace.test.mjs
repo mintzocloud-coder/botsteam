@@ -1,0 +1,6 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {catalogData,catalogItems,sourceBlocked,exactDraft} from '../lib/catalog-workspace.js';
+test('commerce raw and envelope responses normalize without losing payload',()=>{const row={id:'draft',payload:{fields:{}}};assert.equal(catalogData(row),row);assert.equal(catalogData({data:row}),row);assert.deepEqual(catalogItems({data:{items:[row]}}),[row]);assert.deepEqual(catalogItems({items:[row]}),[row]);});
+test('held sources and held media cannot be selected',()=>{assert.equal(sourceBlocked({revision:1,state:'held'}),true);assert.equal(sourceBlocked({revision:1,content:{_botsteam_assets:[{state:'held'}]}}),true);assert.equal(sourceBlocked({revision:1,content:{fields:{title:'literal'}}}),false);});
+test('review requires exact draft and fresh source revision',()=>{const row={id:'d',revision:2,payload:{source_refs:[{source_id:'s',revision:1}]}};const sources=[{source_id:'s',revision:1}];assert.equal(exactDraft(row,[row],sources),row);assert.throws(()=>exactDraft(row,[{...row,revision:3}],sources),/Draft changed/);assert.throws(()=>exactDraft(row,[row],[{source_id:'s',revision:2}]),/Source changed/);assert.throws(()=>exactDraft(row,[row],[{...sources[0],state:'held'}]),/Source changed/);});

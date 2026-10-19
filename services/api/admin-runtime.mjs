@@ -8,7 +8,7 @@ import {drizzleAdapter} from 'better-auth/adapters/drizzle';
 import * as schema from '../../packages/identity/schema.mjs';
 import {adminMigration,createAdminIdentity,bootstrapAdminIdentity,createAdminPrincipalResolver,createAdminHandler,createEvidenceRegistry,createRuntimeControls,assertRuntimeAllowed} from '../../packages/admin/index.mjs';
 
-export async function createDevelopmentAdminRuntime({dataDir,baseURL,secret,customerSecret,customerDataDir,trustedWebOrigins=[],env=process.env,authenticateVerifier=async()=>null,diagnosticsLookup,customerLookup,operationsLookup,subscriptionLookup,requireMfa=true}){
+export async function createDevelopmentAdminRuntime({dataDir,baseURL,secret,customerSecret,customerDataDir,trustedWebOrigins=[],env=process.env,authenticateVerifier=async()=>null,diagnosticsLookup,customerLookup,operationsLookup,telemetryLookup,subscriptionLookup,requireMfa=true}){
  const origin=new URL(baseURL).origin;
  if(!['localhost','127.0.0.1','[::1]'].includes(new URL(baseURL).hostname))throw Error('Development admin runtime is loopback only');
  if(customerSecret&&secret===customerSecret)throw Error('Admin secret must be independent');
@@ -24,7 +24,7 @@ export async function createDevelopmentAdminRuntime({dataDir,baseURL,secret,cust
  const secureAuthHandler=createMfaSessionHandler({auth,db});
  await bootstrapAdminIdentity({identityOptions,db,env});
  const evidence=createEvidenceRegistry({db,authenticateVerifier});
- const domain=createAdminHandler({db,resolveAdminPrincipal:createAdminPrincipalResolver({auth,db,requireMfa}),verifyEvidence:input=>evidence.verify(input),runtimeControl:createRuntimeControls(),diagnosticsLookup,customerLookup,operationsLookup,subscriptionLookup});
+ const domain=createAdminHandler({db,resolveAdminPrincipal:createAdminPrincipalResolver({auth,db,requireMfa}),verifyEvidence:input=>evidence.verify(input),runtimeControl:createRuntimeControls(),diagnosticsLookup,customerLookup,operationsLookup,telemetryLookup,subscriptionLookup});
  const matched=path=>path==='/api/admin-auth'||path.startsWith('/api/admin-auth/')||path==='/api/v1/admin'||path.startsWith('/api/v1/admin/');
  const handle=async request=>{
   const path=new URL(request.url).pathname;if(!matched(path))return null;

@@ -13,3 +13,41 @@ test('persistent telemetry isolates tenants, rejects private fields, freezes evi
  await db.query('UPDATE botsteam.memberships SET active=false WHERE organization_id=$1',[A]);await assert.rejects(query({}),/denied/);
  }finally{await db.close();}
 });
+
+test('instrumentation validates before execution and preserves outcomes through telemetry failures',async()=>{
+ const {createTelemetryInstrumentation}=await import('./index.mjs');
+ const writes=[],failures=[];let ticks=[10,22.6];
+ const instrument=createTelemetryInstrumentation({db:'db',monotonicNow:()=>ticks.shift(),write:async(...args)=>writes.push(args),onTelemetryFailure:code=>failures.push(code)});
+ const metadata={organizationId:A,actorId:B,requestId:A,taskId:B,providerId:'fixture',modelId:'fixture-model',evidenceRefs:[B]},result={secret:'private result'};
+ assert.equal(await instrument(metadata,async()=>{metadata.evidenceRefs.push(A);return result;}),result);
+ assert.deepEqual(writes,[['db',{organizationId:A,actorId:B,observation:{kind:'span',requestId:A,taskId:B,providerId:'fixture',modelId:'fixture-model',status:'ok',estimated:false,evidenceRefs:[B],durationMs:13}}]]);
+ let invoked=false;
+ for(const extra of [{prompt:'private'},{body:'private'},{status:'ok'},{durationMs:1},{inputTokens:1},{costMinor:1},{[Symbol('private')]:true}])await assert.rejects(instrument({...metadata,...extra},()=>{invoked=true;}),/invalid_telemetry_fields/);
+ for(const bad of [{organizationId:'bad'},{actorId:'bad'},{requestId:'bad'},{evidenceRefs:['private']}])await assert.rejects(instrument({...metadata,...bad},()=>{invoked=true;}),/invalid_telemetry/);
+ assert.equal(invoked,false);
+ const original=Error('private original exception');ticks=[30,35];
+ await assert.rejects(instrument(metadata,()=>{throw original;}),e=>e===original);
+ assert.equal(writes[1][1].observation.status,'error');assert.equal(JSON.stringify(writes).includes('private'),false);
+ const outage=createTelemetryInstrumentation({write:async()=>{throw Error('private database content');},onTelemetryFailure:code=>{failures.push(code);throw Error('private callback content');},monotonicNow:()=>1});
+ assert.equal(await outage(metadata,()=>result),result);
+ await assert.rejects(outage(metadata,async()=>{throw original;}),e=>e===original);
+ const brokenClock=createTelemetryInstrumentation({write:()=>assert.fail('invalid measurement persisted'),monotonicNow:()=>NaN,onTelemetryFailure:code=>failures.push(code)});
+ assert.equal(await brokenClock(metadata,()=>result),result);
+ assert.deepEqual(failures,['telemetry_write_failed','telemetry_write_failed','telemetry_write_failed']);
+});
+
+test('instrumentation persists only measured span metadata for successful and failed operations',async()=>{
+ const {createTelemetryInstrumentation}=await import('./index.mjs');const db=new PGlite();
+ try{
+  await db.exec(await readFile(new URL('../data/migrations/001_trust.sql',import.meta.url),'utf8'));await db.exec(observabilityMigration);
+  await db.query('INSERT INTO botsteam.organizations(id,organization_id,created_by) VALUES($1,$1,$1)',[A]);
+  let now=100;const instrument=createTelemetryInstrumentation({db,monotonicNow:()=>now+=7});
+  const metadata={organizationId:A,actorId:B,requestId:A,evidenceRefs:[B]},secret=Error('private error body');
+  await instrument(metadata,()=>({prompt:'private prompt',body:'private body'}));
+  await assert.rejects(instrument(metadata,()=>{throw secret;}),e=>e===secret);
+  const rows=(await db.query('SELECT actor_id,request_id,status,duration_ms,kind,estimated,input_tokens,output_tokens,cost_minor,currency,evidence_refs FROM botsteam.telemetry_observations ORDER BY status')).rows;
+  assert.deepEqual(rows.map(r=>r.status),['error','ok']);
+  for(const row of rows){assert.deepEqual(row,{actor_id:B,request_id:A,status:row.status,duration_ms:7,kind:'span',estimated:false,input_tokens:null,output_tokens:null,cost_minor:null,currency:null,evidence_refs:[B]});}
+  assert.equal(JSON.stringify(rows).includes('private'),false);
+ }finally{await db.close();}
+});

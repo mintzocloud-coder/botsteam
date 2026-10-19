@@ -42,6 +42,7 @@ export function createBusinessHttpHandler({authenticate,resolveWorkspace,resolve
       try{principal=await authenticate(request);}catch{throw new HttpError(401,'Unauthorized');}
       if(principal?.authenticated!==true||!principal.tenantId||!principal.actorId)throw new HttpError(401,'Unauthorized');
       const path=new URL(request.url).pathname;
+      const comparing=request.method==='GET'&&path==='/business/finance/compare';
       const exporting=request.method==='GET'&&/^\/business\/export\/[a-zA-Z0-9-]+$/.test(path);
       const resourceKinds={campaigns:'marketing.campaign',support:'support.response',office:'office.draft',finance:'finance.report',industry:'industry.workflow',records:null};
       const segments=path.startsWith('/business/')?path.slice(10).split('/'):[];
@@ -49,13 +50,19 @@ export function createBusinessHttpHandler({authenticate,resolveWorkspace,resolve
       const recordWrite=request.method==='POST'&&segments.length===3&&segments[2]==='update'&&['campaigns','support','office'].includes(segments[0]);
       const reading=request.method==='GET'&&(segments[0]==='leads'||Object.hasOwn(resourceKinds,segments[0]))&&segments.length<=2;
       const leadWrite=request.method==='POST'&&segments[0]==='leads'&&(segments.length===1||(segments.length===3&&['update','archive'].includes(segments[2])));
-      const routes=['leads/plan','leads/import','campaign','support','office','finance','industry'];
+      const routes=['leads/plan','leads/import','campaign','support','office','finance','finance/reports','industry'];
       const route=path.startsWith('/business/')?path.slice(10):'';
-      if(!exporting&&!reading&&!leadWrite&&!recordWrite&&(!routes.includes(route)||request.method!=='POST'))throw new HttpError(404,'Route unavailable');
-      const permission=exporting||reading?'business:read':'business:write';
+      if(!comparing&&!exporting&&!reading&&!leadWrite&&!recordWrite&&(!routes.includes(route)||request.method!=='POST'))throw new HttpError(404,'Route unavailable');
+      const permission=comparing||exporting||reading?'business:read':'business:write';
       if(!principal.scopes?.includes(permission)||!principal.productRights?.includes('ai-staff'))throw new HttpError(403,'Permission denied');
       const workspace=await resolveWorkspace(principal);
       if(workspace.tenantId!==principal.tenantId)throw new HttpError(403,'Tenant denied');
+      if(comparing){
+        const query=new URL(request.url).searchParams;const baselineId=query.get('baselineId'),currentId=query.get('currentId');if(!baselineId||!currentId||query.getAll('baselineId').length!==1||query.getAll('currentId').length!==1)throw new HttpError(400,'Baseline and current IDs required');
+        if(typeof resolveRecordSource!=='function')throw new HttpError(403,'Record source denied');
+        for(const id of [baselineId,currentId]){let record;try{record=workspace.read(id,principal.tenantId);}catch{throw new HttpError(404,'Record unavailable');}if(record.kind!=='finance.report')throw new HttpError(404,'Record unavailable');const grant=await resolveRecordSource(principal,{id:record.source.id,revision:record.source.revision});if(grant?.authorized!==true||grant.id!==record.source.id||grant.revision!==record.source.revision||(grant.tenantId&&grant.tenantId!==principal.tenantId))throw new HttpError(403,'Record source denied');}
+        return respond(200,workspace.compareFinance(baselineId,currentId,principal.tenantId));
+      }
       if(exporting){headers['content-disposition']='attachment; filename="business-evidence.json"';let record;try{record=workspace.read(path.split('/').at(-1),principal.tenantId);}catch{throw new HttpError(404,'Record unavailable');}return respond(200,record);}
       if(reading){try{if(segments[0]==='leads')return respond(200,segments[1]?workspace.lead(segments[1],principal.tenantId):{items:workspace.leads(principal.tenantId)});const kind=resourceKinds[segments[0]];if(segments[1]){const record=workspace.read(segments[1],principal.tenantId);if(kind&&record.kind!==kind)throw Error('kind mismatch');return respond(200,record);}return respond(200,{items:workspace.list(kind,principal.tenantId)});}catch{throw new HttpError(404,'Record unavailable');}}
       const body=await readJson(request,maxBytes);
@@ -75,6 +82,7 @@ export function createBusinessHttpHandler({authenticate,resolveWorkspace,resolve
       else if(route==='leads/import')result=workspace.importLeads(source,leadCsv(body.csv));
       else if(route==='leads/plan'){const lead=workspace.lead(body.input.recordId,principal.tenantId);if(lead.source.id!==source.id||lead.source.revision!==source.revision)throw new HttpError(403,'Lead source denied');result=workspace.planLead(body.input.recordId,body.input.expectedRevision,body.input.changes);}
       else if(route==='support')result=workspace.support(source,body.input.case,body.input.orders,body.input.policies,{canViewPii:principal.scopes.includes('business:pii')});
+      else if(route==='finance/reports')result=workspace.financeReport(source,body.input);
       else if(route==='office')result=workspace.office(source,body.input,body.calendar??[]);
       else result=workspace[route](source,body.input);
       return respond(201,result);

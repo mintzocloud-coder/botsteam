@@ -35,7 +35,7 @@ export function createCustomerMcpService({pool,organizationId,slotId,resource,is
   const handler=createMcpHttpHandler({gateway,allowedHosts:allowedHosts??[endpoint.hostname],allowedOrigins,authenticate:async()=>context,tools:published.map(t=>({...t,adapter:async payload=>{
    const fresh=await authenticate(request);if(!fresh)throw Error('Current authority denied');
    gateway.authorize(fresh,{toolId:t.toolId,version:t.version,schemaVersion:t.schemaVersion,slotId});
-   return t.adapter(payload,{organizationId,slotId,provider:fresh.slot.provider,principalId:fresh.principal.id});
+   return t.adapter(payload,{organizationId,slotId,provider:fresh.slot.provider,principalId:fresh.principal.id,grantId:fresh.grant.id});
   }}))});
   return handler(request);
  };
