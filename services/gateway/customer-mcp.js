@@ -1,3 +1,5 @@
+import {randomUUID} from 'node:crypto';
+import {performance} from 'node:perf_hooks';
 import {Gateway} from './index.js';
 import {createMcpHttpHandler} from './mcp-http.js';
 import {createMcpOAuthVerifier} from '../../packages/integration-control/oauth.mjs';
@@ -6,9 +8,10 @@ import {withTenant} from '../../packages/data/index.mjs';
 /** One server-owned tenant/slot resource. All adapters are injected server SDK reads.
  * loadCurrentAuthority must read current membership, product and provider consent
  * using the supplied transaction. No HTTP body fields become authority. */
-export function createCustomerMcpService({pool,organizationId,slotId,resource,issuer,keySet,grantStore,tokenActive,loadCurrentAuthority,registry,tools,allowedHosts,allowedOrigins=[],clock=Date.now}) {
+export function createCustomerMcpService({pool,organizationId,slotId,resource,issuer,keySet,grantStore,tokenActive,loadCurrentAuthority,registry,tools,readMetering,allowedHosts,allowedOrigins=[],clock=Date.now}) {
  const endpoint=new URL(resource);const authority=new URL(issuer);
  if(endpoint.protocol!=='https:'||authority.protocol!=='https:'||endpoint.hash||endpoint.search||!pool?.connect||typeof loadCurrentAuthority!=='function'||!registry||!Array.isArray(tools))throw Error('Trusted customer MCP configuration required');
+ if(typeof readMetering?.reserve!=='function'||typeof readMetering?.finish!=='function')throw Error('Durable read metering required');
  const published=tools.map(t=>Object.freeze({...t}));
  for(const t of published){const contract=registry.get(t.toolId,t.version);if(!t.scope||typeof t.adapter!=='function'||!contract?.published||contract.risk!=='read'||contract.schemaVersion!==t.schemaVersion)throw Error('Published read SDK adapter required');}
  const verify=createMcpOAuthVerifier({issuer,resource,keySet,grantStore,tokenActive,now:clock});
@@ -35,7 +38,13 @@ export function createCustomerMcpService({pool,organizationId,slotId,resource,is
   const handler=createMcpHttpHandler({gateway,allowedHosts:allowedHosts??[endpoint.hostname],allowedOrigins,authenticate:async()=>context,tools:published.map(t=>({...t,adapter:async payload=>{
    const fresh=await authenticate(request);if(!fresh)throw Error('Current authority denied');
    gateway.authorize(fresh,{toolId:t.toolId,version:t.version,schemaVersion:t.schemaVersion,slotId});
-   return t.adapter(payload,{organizationId,slotId,provider:fresh.slot.provider,principalId:fresh.principal.id,grantId:fresh.grant.id});
+   const invocationId=randomUUID(),started=performance.now();
+   const reserved=await readMetering.reserve({organizationId,userId:fresh.principal.id,slotId,toolId:t.toolId,toolVersion:t.version,invocationId});
+   if(reserved?.allowed!==true||reserved.organizationId!==organizationId||reserved.invocationId!==invocationId)throw Error('Read reservation denied');
+   let status='failed';
+   try{const result=await t.adapter(payload,{organizationId,slotId,provider:fresh.slot.provider,principalId:fresh.principal.id,grantId:fresh.grant.id});status='observed';return result;}
+   finally{await readMetering.finish({organizationId,userId:fresh.principal.id,invocationId,status,durationMs:Math.round(performance.now()-started)});}
+
   }}))});
   return handler(request);
  };

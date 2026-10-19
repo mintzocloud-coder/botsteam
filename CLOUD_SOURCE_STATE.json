@@ -1,12 +1,12 @@
 {
-  "local_integration_head": "2e801f8a64a0cb475692ea5c093757a2818d5552",
+  "local_integration_head": "831607e2c60e8ac6878fc2f22afe4c674654f9d6",
   "source_snapshot": "GitHub API source sync; original history bundle retained, resumed history in verified text recovery chunks",
   "full_product_complete": false,
   "phase": "A implementation in progress",
   "recovery": {
-    "from_remote_commit": "e2b3e68f0b3d5c61b3538cb70e4c0888a613a01e",
-    "verified_text_files": 218,
-    "local_graph": "resumed graph after cloud rollback; original graph remains in remote engineering-history.bundle"
+    "from_remote_commit": "ca9c51b0be173d5ef4aee1dd5094314d544e3a21",
+    "verified_text_files": 333,
+    "local_graph": "source restored after cloud reset; remote canonical main parent history preserved by leased source synchronization"
   },
   "original_local_integration_head": "5a04f14af575d3e4d5102f8584ac0a4e69b4644f",
   "initial_import_branches": [
@@ -32,5 +32,9 @@
     "resumed/integrations 7ce64254cb3582cc692bbf00d85077eb22b36205",
     "resumed/platform a7fde5267b3bf563fcc39f03f7230a112426417e",
     "resumed/staff c6933bf43e31f84d21bbf5527da77a179956ac62"
-  ]
+  ],
+  "canonical_repository": "https://github.com/mintzocloud-coder/botsteam",
+  "canonical_parent_sha": "539374347c241d4945874ad385327bbb67505dea",
+  "recorded_at": "2026-10-19T22:03:08.311003+00:00",
+  "resume_rule": "Fetch current GitHub main; repository contents override all historical checkpoint heads."
 }

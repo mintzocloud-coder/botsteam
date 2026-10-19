@@ -60,3 +60,26 @@ connection before SDK network IO; no database transaction spans a provider read.
 Results include only the bound marketplace and preserve the SDK's
 evidence level. Signed-token tests use fixture SDK results and establish no live
 provider evidence or marketplace writes.
+
+Operational reads are explicitly selected with server-owned `toolIds` in
+`createMarketplaceReadTools`; default selection remains participation only. Every
+selected contract must already be published in the registry. Available additional
+exports are `amazonInventoryReadContract` (`amazon.inventory-summaries.read@1`,
+`inventory:read`, optional boolean `details`) and `amazonListingReadContract`
+(`amazon.listing-summary.read@1`, `catalog:read`, required bounded `sku`). No
+request field selects a seller, marketplace, endpoint or SDK method. The injected
+resolver supplies `inventorySummaries(payload)` and/or `listing(payload)` from the
+operational SDK as appropriate; it can combine those methods with participation
+`test()`. Current grant scope/version, SQL binding and policy are rechecked for the
+specific selected tool before and after resolver IO. SDK result shape and bound
+marketplace are checked before response; fixture evidence remains fixture.
+
+Hosted composition now requires `readMetering` with `reserve` and `finish`; no
+unmetered production fallback exists. Use `createMcpReadMetering({db,resolvePolicy})`
+after applying `005_read_metering.sql`. The trusted policy callback must read current
+hosted product/tool rights and supply an explicit version, rolling window and call
+limit. Missing policy, revoked membership, unassigned slots and exhausted quotas
+deny dispatch. Reservations commit before provider IO and remain counted on failures,
+timeouts and restarts. Outcome records contain no tool inputs or provider results.
+The fixture accounting objects in HTTP tests are explicitly injected; persistent
+quota concurrency and isolation are separately exercised against SQL.

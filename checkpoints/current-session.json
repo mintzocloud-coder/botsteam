@@ -2,9 +2,9 @@
   "schema": 1,
   "project": "BotsTeam 2.0",
   "phase": "A_FUNCTIONAL_IMPLEMENTATION_IN_PROGRESS",
-  "recorded_at": "2026-10-19T21:58:54.544838+00:00",
-  "canonical_base": "288256eb17e1ef8f11bfa1fc99670132d006ac4b",
-  "local_source_head": "60b52b36ad7b5c614952dec37dccbc2ead34f4cd",
+  "recorded_at": "2026-10-19T22:03:08.311003+00:00",
+  "canonical_base": "539374347c241d4945874ad385327bbb67505dea",
+  "local_source_head": "831607e2c60e8ac6878fc2f22afe4c674654f9d6",
   "full_product_complete": false,
   "full_modules_acceptance_verified": 0,
   "scope": {
@@ -42,7 +42,9 @@
     "independently reviewed exact-target marketplace schema resolver and category selection",
     "scoped versioned server vault credential resolution; bounded Amazon inventory/listing read SDK",
     "admin tenant telemetry screen and strictly forwarded query selectors",
-    "durable encrypted export preparation reservation, bounded cancellable private upload contract, expiration revocation/cleanup retries"
+    "durable encrypted export preparation reservation, bounded cancellable private upload contract, expiration revocation/cleanup retries",
+    "explicit published hosted MCP inventory/listing tool adapters with signed HTTP fixtures",
+    "persistent rolling MCP quotas with current policy/membership/slot checks, concurrent reservations and immutable outcomes; unmetered hosted composition denied"
   ],
   "targeted_diagnostics_passed": [
     "official TOTP and recovery code single-use database flow",
@@ -57,11 +59,11 @@
   ],
   "phase_b_comprehensive_campaign": "NOT_STARTED_PENDING_FUNCTIONAL_FREEZE",
   "pending_current_work": [
-    "Hosted MCP inventory/listing tool binding to current published contracts",
-    "Complete remaining approved business/industry packs, approved action planning and all customer/admin screens against authoritative module requirements",
-    "Reviewed raw Telegram field mapping publication/composition and bulk/album end-to-end completion",
-    "Voice capture/provider transport, Windows/Android platform capabilities and device validation",
-    "Complete full module implementation before Phase B 96/60/114 acceptance campaign"
+    "Complete remaining approved functional module gaps; Phase A has not reached code freeze",
+    "Wire approved hosted MCP runtime quota policy and actual SDK/vault/provider authorization composition with authorized nonproduction proofs",
+    "Reviewed raw Telegram field mapping publication/composition and complete single/bulk/album listing workflows",
+    "Complete remaining business/industry packs and approved action planning plus all customer/admin screens",
+    "Voice capture/provider transport, Windows/Android platform capabilities and device validation"
   ],
   "blocked_evidence": [
     "live provider/marketplace credentials and authorized integration proofs",
@@ -71,11 +73,11 @@
     "Private object store must honor upload AbortSignal/deadline and settle after irrevocable cancellation; live proof pending",
     "Current Amazon Orders contract not implemented; deprecated v0 intentionally omitted"
   ],
-  "continuity": "GitHub main is canonical; each verified code batch uploaded with non-force expected-head lease. No unattended continuation claimed.",
+  "continuity": "GitHub main is canonical. Fetch latest main before resuming, preserve newer remote changes, verify source hashes. No background or unattended continuation is running.",
   "latest_targeted_diagnostics": {
-    "passed": 6,
+    "passed": 7,
     "failed": 0,
-    "scope": "personal export SQL, export retention, shared data/CRM HTTP runtime, worker shutdown; earlier affected proxy/schedule/workforce cohort 17/17 passed"
+    "scope": "persistent quota SQL, signed MCP HTTP reads/metering denial, personal export HTTP recovery, workforce shared runtime"
   },
   "recovery": {
     "source": "canonical GitHub ca9c51b",
@@ -86,5 +88,42 @@
   "compilation": {
     "web_next_webpack": "passed",
     "native_vite": "passed; real platform/device proof pending"
-  }
+  },
+  "active_engineering_workstreams": [],
+  "next_tasks": [
+    {
+      "id": "NEXT-MCP-COMPOSITION",
+      "paths": [
+        "services/gateway/customer-mcp.js",
+        "packages/integration-control/read-metering.mjs",
+        "packages/integration-control/credentials.mjs"
+      ],
+      "task": "Connect explicit current published quota policy and scoped operational SDK factory to the host; missing configuration remains denied."
+    },
+    {
+      "id": "NEXT-TELEGRAM-MAPPING",
+      "paths": [
+        "packages/commerce/src/source-field-extractor.js",
+        "packages/admin/listing-schema.mjs",
+        "apps/web/components/catalog-workspace.jsx"
+      ],
+      "task": "Implement reviewed exact source span mapping publication and trusted runtime resolution; finish album and bulk workflows without inferred facts."
+    },
+    {
+      "id": "NEXT-SUPPORT-UI",
+      "paths": [
+        "packages/business/src/service.js",
+        "apps/web/components/business-records.jsx"
+      ],
+      "task": "Expose source-governed support resolve/reopen and assignment controls against current membership/revision; no outbound delivery."
+    },
+    {
+      "id": "NEXT-NATIVE-VOICE",
+      "paths": [
+        "apps/native",
+        "packages/ai/voice.mjs"
+      ],
+      "task": "Complete consented microphone/provider transport, interruptions/captions and native platform capabilities; label blocked device/provider evidence."
+    }
+  ]
 }
