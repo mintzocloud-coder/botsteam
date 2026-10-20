@@ -35,3 +35,15 @@ test('bounded server evaluator stores only typed scores and rechecks current tar
   const readOnly=createQualityEvaluationHandler({db,clock:()=>now,resolveAdminPrincipal:async()=>({userId:'nobody',audience:'botsteam-super-admin'})});assert.equal((await readOnly(new Request('https://fixture/api/v1/admin/staff/evaluations',{method:'POST'}))).status,405);
  }finally{await db.close();}
 });
+
+test('malformed evaluation metadata is rejected before an evaluator can run',async()=>{
+ const {db,api}=await fixture();try{
+  const evaluation=input();delete evaluation.cases;let calls=0;
+  const evaluateCase=async()=>{calls++;return {qualityScoreBps:10000,safetyPassed:true};};
+  const run=change=>api.run({verifierCredential:'trusted',evaluation:{...evaluation,...change},cases:[{id:'bounded-case',input:{}}],evaluateCase});
+  for(const [change,error] of [[{requestId:'not-a-uuid'},/INVALID_EVALUATION/],[{specRevision:'old'},/INVALID_EVALUATION/],[{moduleIds:['C14','A99']},/LINEAGE/],[{moduleIds:['C14','I07']},/LINEAGE/],[{expiresAt:'2026-10-20T09:00:00Z'},/WINDOW/],[{scenarioIds:['T61']},/LINEAGE/]]){
+   await assert.rejects(run(change),error);
+  }
+  assert.equal(calls,0);assert.equal((await db.query('SELECT id FROM botsteam_admin.ai_quality_evaluations')).rows.length,0);
+ }finally{await db.close();}
+});

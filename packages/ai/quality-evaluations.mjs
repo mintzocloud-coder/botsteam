@@ -22,7 +22,7 @@ function payload(value,now,maxCases){
  if(!exact(value,['requestId','target','mode','environment','evidenceLevel','specRevision','provenanceId','proofDigest','cases','evidenceRefs','moduleIds','scenarioIds','observedAt','expiresAt'])||!uuid(value.requestId)||!['offline','online'].includes(value.mode)||!ref(value.environment)||!levels.has(value.evidenceLevel)||value.specRevision!=='1.1.1'||!ref(value.provenanceId)||!hash(value.proofDigest))fail(422,'INVALID_EVALUATION');
  const t=target(value.target),cases=value.cases;
  if(!Array.isArray(cases)||!cases.length||cases.length>maxCases||cases.some(c=>!exact(c,['id','qualityScoreBps','safetyPassed'])||!ref(c.id)||!Number.isSafeInteger(c.qualityScoreBps)||c.qualityScoreBps<0||c.qualityScoreBps>10000||typeof c.safetyPassed!=='boolean')||new Set(cases.map(c=>c.id)).size!==cases.length)fail(422,'INVALID_EVALUATION_CASES');
- if(!list(value.evidenceRefs,20,ref)||!value.evidenceRefs.length||!list(value.moduleIds,96,v=>typeof v==='string'&&/^[A-I][0-9]{2}$/.test(v))||!value.moduleIds.includes('C14')||!list(value.scenarioIds,60,v=>typeof v==='string'&&/^T(?:0[1-9]|[1-5][0-9]|60)$/.test(v)))fail(422,'INVALID_EVALUATION_LINEAGE');
+ if(!list(value.evidenceRefs,20,ref)||!value.evidenceRefs.length||!list(value.moduleIds,96,moduleId)||!value.moduleIds.includes('C14')||!list(value.scenarioIds,60,v=>typeof v==='string'&&/^T(?:0[1-9]|[1-5][0-9]|60)$/.test(v)))fail(422,'INVALID_EVALUATION_LINEAGE');
  const observed=Date.parse(value.observedAt),expires=Date.parse(value.expiresAt);
  if(!Number.isFinite(observed)||!Number.isFinite(expires)||observed>now.getTime()||expires<=now.getTime()||expires<=observed||expires-observed>30*86400000)fail(422,'INVALID_EVALUATION_WINDOW');
  return {...value,target:t,cases:cases.map(c=>({...c})),observedAt:new Date(observed).toISOString(),expiresAt:new Date(expires).toISOString()};
@@ -53,6 +53,7 @@ export function createQualityEvaluations({db,authenticateVerifier,assertCurrentT
    const v=await verifier(verifierCredential),t=target(evaluation?.target);
    if(!levels.has(evaluation?.evidenceLevel)||!v.evidenceLevels.includes(evaluation.evidenceLevel))fail(403,'EVALUATION_LEVEL_DENIED');
    if(typeof evaluateCase!=='function'||!Array.isArray(cases)||!cases.length||cases.length>maxCases||cases.some(c=>!exact(c,['id','input'])||!ref(c.id))||new Set(cases.map(c=>c.id)).size!==cases.length)fail(422,'BOUNDED_EVALUATION_CASES_REQUIRED');
+   payload({...evaluation,cases:cases.map(c=>({id:c.id,qualityScoreBps:0,safetyPassed:false}))},clock(),maxCases);
    await current(t,v);const results=[];
    for(const c of cases){signal?.throwIfAborted();await current(t,v);const output=await evaluateCase({id:c.id,input:c.input,target:t,signal});signal?.throwIfAborted();if(!exact(output,['qualityScoreBps','safetyPassed']))fail(422,'INVALID_EVALUATION_RESULT');results.push({id:c.id,...output});}
    await current(t,v);return persist(v,{...evaluation,cases:results});
