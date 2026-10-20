@@ -6,7 +6,7 @@ import {assertPrincipal} from '../../packages/contracts/index.mjs';
 import {createPersonalDataControl,dataControlMigration} from '../../packages/platform/data-control.mjs';
 import {createPlatformHandler,platformMigration,platformAccountMigration} from '../../packages/platform/index.mjs';
 import {oauthGrantMigration} from '../../packages/integration-control/oauth.mjs';
-import {createIntegrationHandler,integrationMigration} from '../../packages/integration-control/index.mjs';
+import {createIntegrationHandler,integrationMigration,createConnectionLifecycle,connectionLifecycleMigration} from '../../packages/integration-control/index.mjs';
 import {createStaffManagementHandler,workforceMigration} from '../../packages/ai/staff-management.mjs';
 import {createBillingHandler,billingLifecycleMigration} from '../../packages/billing/lifecycle.mjs';
 import {connectionSlotsMigration} from '../../packages/integration-control/slots.mjs';
@@ -26,7 +26,7 @@ export async function migrateDomains(db){
  const database=transactionalDatabase(db);
  await db.query('CREATE TABLE IF NOT EXISTS bt_domain_migrations(name text PRIMARY KEY,digest text NOT NULL,applied_at timestamptz NOT NULL DEFAULT now())');
  const file=async path=>readFile(new URL('../../'+path,import.meta.url),'utf8');
- const migrations=[['trust-001',await file('packages/data/migrations/001_trust.sql')],['trust-002',await file('packages/data/migrations/002_membership_guards.sql')],['billing-001',await file('packages/billing/001_billing.sql')],['billing-002',await file('packages/billing/002_checkout.sql')],['billing-003',billingLifecycleMigration],['platform-001',platformMigration],['platform-002',platformAccountMigration],['personal-data-001',dataControlMigration],['export-retention-001',await file('packages/platform/004_export_retention.sql')],['export-materialization-001',await file('packages/platform/005_export_materialization.sql')],['integrations-001',integrationMigration],['oauth-grants-001',oauthGrantMigration],['connection-slots-001',connectionSlotsMigration],['mcp-read-metering-001',await file('packages/integration-control/005_read_metering.sql')],['staff-001',staffMigration],['memory-versioning-001',memoryVersioningMigration],['observability-001',observabilityMigration],['workforce-001',workforceMigration],['workforce-002',await file('packages/ai/002_workforce_execution.sql')],['workforce-dispatch-001',await file('packages/ai/003_workforce_dispatch.sql')],['voice-001',voiceMigration],['voice-audio-001',await file('packages/ai/voice-audio.sql')],['brief-001',briefMigration],['routine-observation-context-001',await file('packages/ai/routine-observation-context.sql')],['control-001',controlMigration],['worker-approvals-001',workerApprovalsMigration]];
+ const migrations=[['trust-001',await file('packages/data/migrations/001_trust.sql')],['trust-002',await file('packages/data/migrations/002_membership_guards.sql')],['billing-001',await file('packages/billing/001_billing.sql')],['billing-002',await file('packages/billing/002_checkout.sql')],['billing-003',billingLifecycleMigration],['platform-001',platformMigration],['platform-002',platformAccountMigration],['personal-data-001',dataControlMigration],['export-retention-001',await file('packages/platform/004_export_retention.sql')],['export-materialization-001',await file('packages/platform/005_export_materialization.sql')],['integrations-001',integrationMigration],['oauth-grants-001',oauthGrantMigration],['connection-slots-001',connectionSlotsMigration],['mcp-read-metering-001',await file('packages/integration-control/005_read_metering.sql')],['connection-lifecycle-001',connectionLifecycleMigration],['staff-001',staffMigration],['memory-versioning-001',memoryVersioningMigration],['observability-001',observabilityMigration],['workforce-001',workforceMigration],['workforce-002',await file('packages/ai/002_workforce_execution.sql')],['workforce-dispatch-001',await file('packages/ai/003_workforce_dispatch.sql')],['voice-001',voiceMigration],['voice-audio-001',await file('packages/ai/voice-audio.sql')],['brief-001',briefMigration],['routine-observation-context-001',await file('packages/ai/routine-observation-context.sql')],['control-001',controlMigration],['worker-approvals-001',workerApprovalsMigration]];
  for(const name of ['001_commerce','002_telegram','003_albums','004_album_duplicates','005_quarantine'])migrations.push(['commerce-'+name,await file('packages/commerce/migrations/'+name+'.sql')]);
  migrations.push(['commerce-workspace',workspaceMigration],['commerce-queue',publicationQueueMigration]);
  for(const [name,sql] of migrations)await database.transaction(async tx=>{
@@ -48,7 +48,8 @@ function scopedDatabase(tx){
  return scoped;
 }
 const error=(status,code)=>Response.json({error:{code}},{status});
-export function createDomainRouter({db,resolveSession,resolveInviteIdentity,auth,allowedOrigins=[],integrationRegistry=[],bindVerifiedSlot,commerceOptions={},workforceOptions={},billingOptions={},dataControlOptions={},voiceOptions={},quoteSecret,checkoutAdapter}){
+export function createDomainRouter({db,resolveSession,resolveInviteIdentity,auth,allowedOrigins=[],integrationRegistry=[],bindVerifiedSlot,connectionLifecycleOptions,commerceOptions={},workforceOptions={},billingOptions={},dataControlOptions={},voiceOptions={},quoteSecret,checkoutAdapter}){
+ const connectionLifecycle=connectionLifecycleOptions?createConnectionLifecycle({...connectionLifecycleOptions,db}):null;
  const database=transactionalDatabase(db),voicePrincipals=new WeakMap(),voiceAudio=createVoiceAudioStore({...voiceOptions.audio,db});
  const voice=createVoiceHandler({...voiceOptions,db,resolvePrincipal:async req=>voicePrincipals.get(req),authorizeAudioRef:(p,ref,opts={})=>voiceOptions.authorizeAudioRef?voiceOptions.authorizeAudioRef(p,ref,opts):voiceAudio.authorize(p,ref,{...opts,sessionId:p.voice_session_id}),transcribe:voiceOptions.transcribe?async input=>voiceOptions.transcribe({...input,audio:await voiceAudio.read(input.principal,input.audio_ref,{sessionId:input.principal.voice_session_id})}):undefined});
  return async request=>{
@@ -63,6 +64,15 @@ export function createDomainRouter({db,resolveSession,resolveInviteIdentity,auth
   if(['Owner','Organization Admin','Operator'].includes(p.role))p.scopes.push('business:write','commerce:write');
   if(['Owner','Organization Admin'].includes(p.role))p.scopes.push('business:pii');
   const resolvePrincipal=async()=>p;
+  // Lifecycle owns two short transactions; provider/vault work must have no outer transaction.
+  if(request.method==='POST'&&(kind==='connection-tests'||(kind==='connections'&&/^\/api\/v1\/connections\/[a-f0-9-]{36}\/reconnect$/i.test(path)))){
+   let body;try{body=await request.clone().json();}catch{return error(400,'invalid_json');}
+   if(!body||typeof body!=='object'||Array.isArray(body))return error(400,'invalid_body');
+   if(kind==='connection-tests'||body.action==='refresh'){
+    if(!connectionLifecycle)return error(503,'CONNECTION_LIFECYCLE_UNAVAILABLE');
+    return createIntegrationHandler({db,resolvePrincipal,registry,bindVerifiedSlot,allowedReturnOrigins:allowedOrigins,connectionLifecycle})(request);
+   }
+  }
   // Session endpoints must run outside the shared domain transaction.
   if(kind==='account'&&path.startsWith('/api/v1/account/sessions'))return createPlatformHandler({db,resolvePrincipal,auth,allowedOrigins})(request);
   // Shared service admission limits survive requests; provider I/O owns no outer transaction.

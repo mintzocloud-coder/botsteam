@@ -1,3 +1,4 @@
+export {createConnectionLifecycle,connectionLifecycleMigration} from './lifecycle.mjs';
 export {createScopedMarketplaceReadClientResolver} from './credentials.mjs';
 export {connectionSlotsMigration,createVerifiedSlotBinder,loadCurrentAccountSlots} from './slots.mjs';
 import {randomUUID,randomBytes,createHash} from 'node:crypto';
@@ -8,7 +9,7 @@ const hash=s=>createHash('sha256').update(s).digest('hex');
 const fault=(status,code)=>Object.assign(Error(code),{status,code});
 /** Registry is injected by the admin publication process, never populated from HTTP input.
  * db can be a pg Pool (recommended), or a dedicated pg Client. */
-export function createIntegrationHandler({db,resolvePrincipal,registry=[],now=()=>Date.now(),allowedReturnOrigins=[],bindVerifiedSlot}) {
+export function createIntegrationHandler({db,resolvePrincipal,registry=[],now=()=>Date.now(),allowedReturnOrigins=[],bindVerifiedSlot,connectionLifecycle}) {
  if(!db||typeof resolvePrincipal!=='function')throw Error('Integration dependencies required');
  const published=()=>registry.filter(x=>x.published===true);
  return async function handle(request){
@@ -21,6 +22,7 @@ export function createIntegrationHandler({db,resolvePrincipal,registry=[],now=()
    if(!member.product_rights?.some(r=>['hosted-mcp','ai-staff'].includes(r)))throw fault(403,'product_entitlement_required');
    const path=new URL(request.url).pathname.replace(/^\/api\/v1\//,'').split('/');let body={};if(write){try{body=await request.json();}catch{throw fault(400,'invalid_json');}if(!body||Array.isArray(body)||typeof body!=='object')throw fault(400,'invalid_body');}
    if(path[0]==='integrations'&&request.method==='GET')return reply(published().map(e=>({id:e.id,name:e.name??e.id,description:e.description??'',regions:e.regions,capabilities:e.capabilities??[],evidence_level:e.adapter?.evidence_level??'unverified'})));
+   if(connectionLifecycle&&request.method==='POST'&&(path[0]==='connection-tests'||(path[0]==='connections'&&path[2]==='reconnect'&&body.action==='refresh'))){const proof=await connectionLifecycle({principal:p,connectionId:path[0]==='connection-tests'?body.connection_id:path[1],operation:path[0]==='connection-tests'?'test':'refresh',expectedRevision:body.revision});return reply(proof,200,proof.evidence_level);}
    client=typeof db.connect==='function'?await db.connect():db;
    return await withTenant(client,p.organization_id,async c=>{
     const q=async(sql,args=[]) => (await c.query(sql,[p.organization_id,...args])).rows;
@@ -42,6 +44,7 @@ export function createIntegrationHandler({db,resolvePrincipal,registry=[],now=()
       if(r.state!=='authorizing'||typeof body.state!=='string'||hash(body.state)!==r.auth_state_hash||new Date(r.auth_expires_at).getTime()<=now())throw fault(409,'authorization_state_invalid');
       await q("UPDATE botsteam.integration_connections SET auth_state_hash=NULL,auth_expires_at=NULL,state='verifying' WHERE organization_id=$1 AND id=$2",[r.id]);
       const proof=await e.adapter.completeAuthorization({code:body.code,region:r.region,connection_id:r.id});if(!proof?.seller_id||!proof.marketplace_id||!['fixture','live-read'].includes(proof.evidence_level))throw fault(409,'identity_proof_invalid');
+      if((r.seller_id&&r.seller_id!==proof.seller_id)||(r.marketplace_id&&r.marketplace_id!==proof.marketplace_id))throw fault(409,'connection_identity_mismatch');
       if(proof.evidence_level==='live-read'&&typeof bindVerifiedSlot!=='function')throw fault(409,'verified_slot_binding_required');
       await q("UPDATE botsteam.integration_connections SET seller_id=$3,marketplace_id=$4,state=$5,evidence=$6,updated_at=now() WHERE organization_id=$1 AND id=$2",[r.id,proof.seller_id,proof.marketplace_id,proof.evidence_level==='fixture'?'fixture-connected':'connected',JSON.stringify(proof)]);if(proof.evidence_level==='live-read')await bindVerifiedSlot({client:c,organization_id:p.organization_id,actor_id:p.user_id,integration_id:r.integration_id,seller_id:proof.seller_id,marketplace_id:proof.marketplace_id,connection_id:r.id,proof});await audit('identity_observed',r.id,proof);return reply({id:r.id,...proof},200,proof.evidence_level);
      }

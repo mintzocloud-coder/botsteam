@@ -24,3 +24,11 @@ Both handler factories accept `allowedOrigins=[]`. Mutations allow an Origin exa
 Global search also reads actual persisted `bt_tasks.objective` and `bt_workspace_threads.title` with organization and actor predicates, gated by the principal's `ai-staff` product right. Catalog product titles (`commerce.workspace_record`, `kind=product`, string `payload.fields.title`) require `commerce:read` and the authenticated tenant. Only ID, kind, a label capped at 200 characters and revision are projected; command payloads, results, messages, descriptions and supplier data are excluded. Optional source tables are detected with `to_regclass`, preserving platform-only deployments. Sources are bounded to 30 candidates apiece, deduplicated by kind/ID, and the combined response is capped at 30; `total` reports combined bounded candidates, not an exhaustive database count.
 
 `node --test packages/platform/search.test.mjs` checks actual task, staff and commerce schemas in PGlite: another actor's threads/tasks and another tenant's records remain absent, capabilities gate source access, payload secrets stay absent and output stays capped at 30.
+
+Notifications support recipient-owned `GET /api/v1/notifications/:id` and
+revision-checked `PATCH /api/v1/notifications/:id` with `{revision,read:true}`.
+The existing collection PATCH `{id,revision,read:true}` remains supported. List
+and detail return authoritative server `id`/`revision`, `created_at`, and nullable
+`read_at`; acknowledgement persists the actual timestamp. Historical records
+without a timestamp keep `read_at:null` even if `read:true`; no read time is
+invented. Membership, tenant, recipient and mutation-origin checks are unchanged.

@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "selected-notification",
+  "description": "Local main WebView can explicitly request permission and submit a selected server notification. No remote origins or URL-opening permissions.",
+  "windows": ["main"],
+  "permissions": ["notification:allow-is-permission-granted", "notification:allow-request-permission", "notification:allow-notify"]
+}

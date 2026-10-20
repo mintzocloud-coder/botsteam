@@ -19,7 +19,7 @@ async function bodyOf(request){const reader=request.body?.getReader();requireVal
 /** Durable, tenant-scoped workspace. External actions are represented solely by immutable intents.
  * resolvePrincipal authenticates and verifies CSRF; createCentralIntent is the trusted commerce-to-central adapter.
  */
-export function createCommerceHandler({db,resolvePrincipal,createCentralIntent,resolveListingSchema,resolveSourceFieldMapping,scanner,allowedOrigins=[]}){
+export function createCommerceHandler({db,resolvePrincipal,createCentralIntent,resolveListingSchema,resolveSourceFieldMapping,scanner,publicationQueue,allowedOrigins=[]}){
  if(!db?.transaction||typeof resolvePrincipal!=='function')throw Error('Transactional DB and principal resolver required');
  return async request=>{const reply=(status,data)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});
  try{
@@ -29,6 +29,14 @@ export function createCommerceHandler({db,resolvePrincipal,createCentralIntent,r
  const path=new URL(request.url).pathname.replace(/^\/api\/v1\//,'');const [area,action]=path.split('/');
  const kind=area==='catalog'?({products:'product',drafts:'draft',batches:'batch',review:'review',inbox:'inbox',imports:'import',grouping:'grouping',insights:'insights'})[action]:({publishing:'publication',automation:'automation',orders:'orders',inventory:'inventory',ads:'ads',settlements:'settlements',pricing:'pricing',returns:'returns'})[area];
  if(!kind)throw new Failure(404,'Route unavailable');
+ if(path==='publishing/queue'){
+ if(!publicationQueue?.enqueue||!publicationQueue?.status)throw new Failure(503,'Publication queue unavailable');
+ if(request.method==='GET'){const intentId=new URL(request.url).searchParams.get('intent_id');requireValue(typeof intentId==='string'&&intentId.length>0&&intentId.length<=200,'Exact publication intent required');const job=await publicationQueue.status({tenant:principal.tenant_id,intentId});if(!job)throw new Failure(404,'Publication job missing');return reply(200,job);}
+ if(request.method!=='POST')throw new Failure(405,'Method denied');
+ const input=await bodyOf(request);requireValue(Object.keys(input).length===1&&typeof input.intent_id==='string'&&input.intent_id.length>0&&input.intent_id.length<=200,'Only exact publication intent accepted');
+ return reply(202,await publicationQueue.enqueue({tenant:principal.tenant_id,intentId:input.intent_id,actorId:principal.actor_id}));
+ }
+
  return await db.transaction(async tx=>{
  await tx.query(`SELECT set_config('app.tenant_id',$1,true)`,[principal.tenant_id]);
  const list=async k=>(await tx.query('SELECT id,revision,state,payload,created_at FROM commerce.workspace_record WHERE tenant_id=$1 AND kind=$2 ORDER BY created_at DESC LIMIT 200',[principal.tenant_id,k])).rows;

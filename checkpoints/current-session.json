@@ -2,9 +2,9 @@
   "schema": 1,
   "project": "BotsTeam 2.0",
   "phase": "A_FUNCTIONAL_IMPLEMENTATION_IN_PROGRESS",
-  "recorded_at": "2026-10-20T04:03:45.979146+00:00",
-  "canonical_base": "95c53cb6431df4bfad184c7bbb98d7c65efd811d",
-  "local_source_head": "8eda5a7a4778e9d8c0ec7704dcd5898439722b34",
+  "recorded_at": "2026-10-20T09:31:29.254438+00:00",
+  "canonical_base": "0a33b2208fe9b79afe5bc931d47afe144d50af94",
+  "local_source_head": "0854231110eba1ce366ae7717c88cb78099d9b7b",
   "full_product_complete": false,
   "full_modules_acceptance_verified": 0,
   "scope": {
@@ -55,7 +55,13 @@
     "verified proactive routine guard and idempotent review-only draft task bridge with current membership/source/routine-revision context, bounded worker composition",
     "encrypted voice artifact expiration revocation and durable idempotent deletion retries preserving original messages/sessions",
     "bounded cancellable audio inspector/upload admission retained until underlying adapters settle",
-    "read SDK redirect denial, response bounds and conservative fixture evidence labels"
+    "read SDK redirect denial, response bounds and conservative fixture evidence labels",
+    "durable publication journal worker and authenticated exact-intent enqueue/status with no dispatch HTTP route",
+    "typed four-pack configuration/run screens and saved source-lineage findings",
+    "versioned connection health/refresh with transaction-free SDK/vault and current-authority CAS",
+    "current reviewed SQL staff task/routine policy composition wired into worker runtime",
+    "official Tauri notification bridge and tenant/recipient current notification detail/ack API",
+    "source-bound participant availability scheduling and revision-recomputed calendar conflicts"
   ],
   "targeted_diagnostics_passed": [
     "official TOTP and recovery code single-use database flow",
@@ -70,10 +76,9 @@
   ],
   "phase_b_comprehensive_campaign": "NOT_STARTED_PENDING_FUNCTIONAL_FREEZE",
   "pending_current_work": [
-    "Phase A remaining approved functional gaps; no code freeze reached",
-    "Durable publishing relay and remaining single/bulk/album workflows",
-    "Remaining industry/customer/admin screens and native platform capabilities",
-    "External provider/storage/vault/device proofs remain pending"
+    "Phase A remaining functional coding; comprehensive Phase B not started",
+    "Live provider/vault/storage/device evidence remains pending",
+    "Active worktree incident UI is not included in this checkpoint batch"
   ],
   "blocked_evidence": [
     "live provider/marketplace credentials and authorized integration proofs",
@@ -86,10 +91,10 @@
   "continuity": "GitHub main is canonical. Fetch latest main before resuming, preserve newer remote changes, verify source hashes. No background or unattended continuation is running.",
   "latest_targeted_diagnostics": {
     "status": "passed",
-    "routine_voice_worker": 4,
-    "hosted_mcp_connector": 3,
-    "voice_timeout_cleanup_rerun": 1,
-    "scope": "Phase A targeted integration only"
+    "integrated_business_publication_lifecycle_staff_native": 65,
+    "worker_notification": 3,
+    "queue_workspace_router": 15,
+    "scope": "Phase A targeted only; no comprehensive acceptance claim"
   },
   "recovery": {
     "source": "latest canonical GitHub 0e6d980",
@@ -101,34 +106,25 @@
     "web_next_webpack": "passed",
     "native_vite": "passed in native worktree; actual platform/device proof pending"
   },
-  "active_engineering_workstreams": [],
+  "active_engineering_workstreams": [
+    "publication customer queue UI",
+    "office calendar UI",
+    "MCP composition",
+    "staff worker composition",
+    "native voice transport",
+    "incident lifecycle and typed Admin UI"
+  ],
   "next_tasks": [
     {
-      "id": "NEXT-PUBLISHING",
-      "task": "Wire internal durable publication queue relay to journaled central approvals/dispatch and independent verification; retain unknown-effect and missing-adapter holds."
+      "id": "INTEGRATE-ACTIVE",
+      "task": "Integrate active incident lifecycle/UI, publication queue customer UI, office calendar controls and injected voice transport; run affected builds/diagnostics."
     },
     {
-      "id": "NEXT-INDUSTRY-UI",
-      "task": "Implement typed four-pack configuration and source-backed run customer screens against current approved business contracts."
-    },
-    {
-      "id": "NEXT-MCP-HEALTH",
-      "task": "Complete current connection health/reconnect evidence and credential refresh recovery, preserving immutable seller/marketplace identity."
-    },
-    {
-      "id": "NEXT-STAFF-COMPOSITION",
-      "task": "Supply independently approved current routine/task/source policy adapters and provider-backed context in hosted worker composition; missing adapters stay held."
-    },
-    {
-      "id": "NEXT-NATIVE",
-      "task": "Complete actual Tauri platform notification/capability sources and voice provider transport; no OS/device proof yet."
-    },
-    {
-      "id": "NEXT-SCOPE-GAPS",
-      "task": "Continue remaining approved 96-module functional gaps before Phase B comprehensive 96/60/114 acceptance campaign."
+      "id": "REMAINING-SCOPE",
+      "task": "Continue remaining approved 96-module functional gaps; functional code freeze not reached."
     }
   ],
-  "worker_blocker": "Parallel workers reached platform usage limit; no unattended work claimed.",
+  "worker_blocker": null,
   "pending_patches": [
     {
       "path": "checkpoints/pending/routine-task-planner.patch",
