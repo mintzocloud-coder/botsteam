@@ -23,7 +23,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run check
       - name: Phase A integration diagnostics
-        run: node --test tests/integration/runtime.test.mjs tests/integration/domain-runtime.test.mjs apps/web/test/domain-proxy.test.mjs
+        run: node --test --test-concurrency=2 tests/integration/runtime.test.mjs tests/integration/domain-runtime.test.mjs apps/web/test/domain-proxy.test.mjs packages/ai/voice-stream.test.mjs apps/native/src/live-voice-client.test.mjs apps/web/test/admin-registry.test.mjs apps/web/test/billing-workspace.test.mjs apps/web/test/outcome-feedback.test.mjs apps/web/test/voice-stream-proxy.test.mjs packages/admin/billing-change-requests.test.mjs packages/ai/outcome-feedback.test.mjs packages/ai/quality-evaluations.test.mjs packages/billing/change-requests.test.mjs services/api/voice-streaming.test.mjs tests/integration/new-capabilities.test.mjs
       - name: Phase B comprehensive tests
         if: github.event_name == 'workflow_dispatch' && inputs.comprehensive
         run: npm test

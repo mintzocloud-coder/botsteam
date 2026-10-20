@@ -41,11 +41,11 @@ export function createVoiceStreamTransport({authorizeCurrent,resolveRoute,connec
      if(event?.turn!==turn)continue; // Explicit interruption invalidates late captions/audio.
      if(event.type==='caption-delta'){
       if(typeof event.text!=='string'||(captionChars+=event.text.length)>10000)fail(422,'VOICE_STREAM_CAPTION_LIMIT');
-      await onEvent({type:'caption-delta',turn,text:event.text,review_required:true});
+      await onEvent({type:'caption-delta',turn,text:event.text,review_required:true},{signal:abort.signal,isCurrent:()=>event.turn===turn});
      }else if(event.type==='audio'){
       if(!Buffer.isBuffer(event.bytes)||!event.bytes.length||event.bytes.length%2||event.bytes.length>65536||(outputBytes+=event.bytes.length)>1920000)fail(422,'VOICE_STREAM_AUDIO_LIMIT');
-      await onEvent({type:'audio',turn,bytes:Buffer.from(event.bytes),format:'pcm16-16000-mono'});
-     }else if(event.type==='turn-end')await onEvent({type:'turn-end',turn,review_required:true});
+      await onEvent({type:'audio',turn,bytes:Buffer.from(event.bytes),format:'pcm16-16000-mono'},{signal:abort.signal,isCurrent:()=>event.turn===turn});
+     }else if(event.type==='turn-end')await onEvent({type:'turn-end',turn,review_required:true},{signal:abort.signal,isCurrent:()=>event.turn===turn});
      else fail(502,'VOICE_STREAM_EVENT_INVALID');
     }
     if(!closed)reason='provider-ended';
@@ -63,7 +63,7 @@ export function createVoiceStreamTransport({authorizeCurrent,resolveRoute,connec
   return {state:'streaming',format:'pcm16-16000-mono',done,
    appendAudio:bytes=>operate(async()=>{if(!Buffer.isBuffer(bytes)||!bytes.length||bytes.length%2||bytes.length>65536||inputBytes+bytes.length>Math.min(1920000,Math.floor(maxDurationMs*32)))fail(422,'VOICE_STREAM_AUDIO_LIMIT');inputBytes+=bytes.length;await adapter.sendAudio(Buffer.from(bytes),{turn,signal:abort.signal});}),
    finishInput:()=>operate(()=>adapter.finishInput({turn,signal:abort.signal})),
-   interrupt:()=>operate(async()=>{turn++;await adapter.interrupt({turn,signal:abort.signal});await onEvent({type:'interrupted',turn});}),
+   interrupt:()=>operate(async()=>{turn++;await adapter.interrupt({turn,signal:abort.signal});await onEvent({type:'interrupted',turn},{signal:abort.signal});}),
    cancel:()=>{terminate('cancelled');return done;}
   };
  }};

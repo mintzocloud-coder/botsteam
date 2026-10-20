@@ -9,7 +9,7 @@ export function redact(value){if(Array.isArray(value))return value.map(redact);i
 function validateBody(value){if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Object body required');const walk=(v)=>{for(const [k,x]of Object.entries(v)){if(secret.test(k)&&!k.endsWith('VaultRef'))throw Error('Use vault references; inline secrets forbidden');if(x&&typeof x==='object')walk(x);}};walk(value);if(JSON.stringify(value).length>65536)throw Error('Body too large');return value;}
 const json=(data,status=200)=>Response.json(data,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff'}});
 /** db must be a dedicated connection or implement transaction(work). No customer principal is accepted. */
-export function createAdminHandler({db,resolveAdminPrincipal,now=()=>new Date(),diagnosticsLookup=async()=>({}),customerLookup,operationsLookup,telemetryLookup,subscriptionLookup=async()=>[],verifyEvidence=async()=>false,runtimeControl=async()=>({applied:false,reason:'Runtime adapter unavailable'})}){
+export function createAdminHandler({db,resolveAdminPrincipal,now=()=>new Date(),diagnosticsLookup=async()=>({}),customerLookup,operationsLookup,telemetryLookup,billingChangeRequestLookup,subscriptionLookup=async()=>[],verifyEvidence=async()=>false,runtimeControl=async()=>({applied:false,reason:'Runtime adapter unavailable'})}){
  if(!db?.query||typeof resolveAdminPrincipal!=='function')throw Error('Admin DB and separate resolver required');
  const transaction=async work=>{if(db.transaction)return db.transaction(work);await db.query('BEGIN');try{const r=await work(db);await db.query('COMMIT');return r;}catch(e){await db.query('ROLLBACK');throw e;}};
  return async function handle(request){
@@ -21,6 +21,12 @@ export function createAdminHandler({db,resolveAdminPrincipal,now=()=>new Date(),
    if(write&&request.headers.get('content-type')?.split(';')[0]!=='application/json')return json({error:'JSON required'},415);
    if(section==='overview'&&!write){const counts=await db.query('SELECT section,state,count(*)::integer AS count FROM botsteam_admin.resources GROUP BY section,state');return json({sections:adminSections,counts:counts.rows,allowedActions:permissions});}
    if(section==='audit'){if(write)return json({error:'Audit is append only'},405);const q=(url.searchParams.get('q')||'').slice(0,120);return json({items:redact((await db.query('SELECT * FROM botsteam_admin.audit WHERE actor ILIKE $1 OR resource_id ILIKE $1 ORDER BY created_at DESC LIMIT 100',[`%${q}%`])).rows)});}
+   if(section==='subscriptions'&&arg==='change-requests'&&!action&&!write){
+    if(!can('subscriptions:change-requests:read'))return json({error:'Scoped billing review permission required'},403);
+    const values=url.searchParams.getAll('organizationId');if(values.length!==1||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(values[0])||[...url.searchParams.keys()].some(k=>k!=='organizationId'))return json({error:'Exact organization required'},422);
+    if(typeof billingChangeRequestLookup!=='function')return json({error:'Billing review reader unavailable'},503);
+    try{return json(await billingChangeRequestLookup({admin:{...p,permissions},organizationId:values[0]}));}catch(e){return json({error:e.code??'Billing review unavailable'},e.status??503);}
+   }
    if(section==='subscriptions'&&!write)return json({items:redact(await subscriptionLookup({admin:{...p,permissions}})),paymentWritesEnabled:false});
    if(section==='customers'&&!arg&&!write&&customerLookup)return json({items:redact(await customerLookup({admin:{...p,permissions}})),allowedActions:permissions});
    if(section==='operations'&&arg==='telemetry'&&!action&&!write){

@@ -1,3 +1,6 @@
+import {outcomeFeedbackMigration,createOutcomeFeedbackHandler} from '../../packages/ai/outcome-feedback.mjs';
+import {createVoiceStreamingHandler} from './voice-streaming.mjs';
+import {createBillingChangeRequestsHandler,billingChangeRequestsMigration} from '../../packages/billing/index.mjs';
 import {createTaskControlsHandler,taskControlsMigration} from '../../packages/ai/task-controls.mjs';
 import {createVoiceAudioStore} from '../../packages/ai/voice-audio.mjs';
 import {observabilityMigration} from '../../packages/observability/index.mjs';
@@ -27,7 +30,7 @@ export async function migrateDomains(db){
  const database=transactionalDatabase(db);
  await db.query('CREATE TABLE IF NOT EXISTS bt_domain_migrations(name text PRIMARY KEY,digest text NOT NULL,applied_at timestamptz NOT NULL DEFAULT now())');
  const file=async path=>readFile(new URL('../../'+path,import.meta.url),'utf8');
- const migrations=[['trust-001',await file('packages/data/migrations/001_trust.sql')],['trust-002',await file('packages/data/migrations/002_membership_guards.sql')],['billing-001',await file('packages/billing/001_billing.sql')],['billing-002',await file('packages/billing/002_checkout.sql')],['billing-003',billingLifecycleMigration],['platform-001',platformMigration],['platform-002',platformAccountMigration],['personal-data-001',dataControlMigration],['export-retention-001',await file('packages/platform/004_export_retention.sql')],['export-materialization-001',await file('packages/platform/005_export_materialization.sql')],['integrations-001',integrationMigration],['oauth-grants-001',oauthGrantMigration],['connection-slots-001',connectionSlotsMigration],['mcp-read-metering-001',await file('packages/integration-control/005_read_metering.sql')],['connection-lifecycle-001',connectionLifecycleMigration],['staff-001',staffMigration],['memory-versioning-001',memoryVersioningMigration],['observability-001',observabilityMigration],['workforce-001',workforceMigration],['workforce-002',await file('packages/ai/002_workforce_execution.sql')],['workforce-dispatch-001',await file('packages/ai/003_workforce_dispatch.sql')],['voice-001',voiceMigration],['voice-audio-001',await file('packages/ai/voice-audio.sql')],['brief-001',briefMigration],['routine-observation-context-001',await file('packages/ai/routine-observation-context.sql')],['control-001',controlMigration],['worker-approvals-001',workerApprovalsMigration],['task-controls-001',taskControlsMigration]];
+ const migrations=[['trust-001',await file('packages/data/migrations/001_trust.sql')],['trust-002',await file('packages/data/migrations/002_membership_guards.sql')],['billing-001',await file('packages/billing/001_billing.sql')],['billing-002',await file('packages/billing/002_checkout.sql')],['billing-003',billingLifecycleMigration],['billing-change-requests-001',billingChangeRequestsMigration],['platform-001',platformMigration],['platform-002',platformAccountMigration],['personal-data-001',dataControlMigration],['export-retention-001',await file('packages/platform/004_export_retention.sql')],['export-materialization-001',await file('packages/platform/005_export_materialization.sql')],['integrations-001',integrationMigration],['oauth-grants-001',oauthGrantMigration],['connection-slots-001',connectionSlotsMigration],['mcp-read-metering-001',await file('packages/integration-control/005_read_metering.sql')],['connection-lifecycle-001',connectionLifecycleMigration],['staff-001',staffMigration],['memory-versioning-001',memoryVersioningMigration],['observability-001',observabilityMigration],['workforce-001',workforceMigration],['workforce-002',await file('packages/ai/002_workforce_execution.sql')],['workforce-dispatch-001',await file('packages/ai/003_workforce_dispatch.sql')],['voice-001',voiceMigration],['voice-audio-001',await file('packages/ai/voice-audio.sql')],['brief-001',briefMigration],['routine-observation-context-001',await file('packages/ai/routine-observation-context.sql')],['control-001',controlMigration],['worker-approvals-001',workerApprovalsMigration],['task-controls-001',taskControlsMigration],['outcome-feedback-001',outcomeFeedbackMigration]];
  for(const name of ['001_commerce','002_telegram','003_albums','004_album_duplicates','005_quarantine'])migrations.push(['commerce-'+name,await file('packages/commerce/migrations/'+name+'.sql')]);
  migrations.push(['commerce-workspace',workspaceMigration],['commerce-queue',publicationQueueMigration]);
  for(const [name,sql] of migrations)await database.transaction(async tx=>{
@@ -49,7 +52,8 @@ function scopedDatabase(tx){
  return scoped;
 }
 const error=(status,code)=>Response.json({error:{code}},{status});
-export function createDomainRouter({db,resolveSession,resolveInviteIdentity,auth,allowedOrigins=[],integrationRegistry=[],bindVerifiedSlot,connectionLifecycleOptions,commerceOptions={},workforceOptions={},billingOptions={},dataControlOptions={},voiceOptions={},quoteSecret,checkoutAdapter}){
+export function createDomainRouter({db,resolveSession,resolveInviteIdentity,auth,allowedOrigins=[],integrationRegistry=[],bindVerifiedSlot,connectionLifecycleOptions,commerceOptions={},workforceOptions={},billingOptions={},dataControlOptions={},voiceOptions={},voiceStreamingOptions,outcomeFeedbackOptions={},quoteSecret,checkoutAdapter}){
+ const voiceStreaming=voiceStreamingOptions?createVoiceStreamingHandler({...voiceStreamingOptions,allowedOrigins,resolvePrincipal:async request=>{const session=await resolveSession(request);return session?{...assertPrincipal(session),session_id:session.session_id}:null;}}):null;
  const connectionLifecycle=connectionLifecycleOptions?createConnectionLifecycle({...connectionLifecycleOptions,db}):null;
  const database=transactionalDatabase(db),voicePrincipals=new WeakMap(),voiceAudio=createVoiceAudioStore({...voiceOptions.audio,db});
  const voice=createVoiceHandler({...voiceOptions,db,resolvePrincipal:async req=>voicePrincipals.get(req),authorizeAudioRef:(p,ref,opts={})=>voiceOptions.authorizeAudioRef?voiceOptions.authorizeAudioRef(p,ref,opts):voiceAudio.authorize(p,ref,{...opts,sessionId:p.voice_session_id}),transcribe:voiceOptions.transcribe?async input=>voiceOptions.transcribe({...input,audio:await voiceAudio.read(input.principal,input.audio_ref,{sessionId:input.principal.voice_session_id})}):undefined});
@@ -74,6 +78,7 @@ export function createDomainRouter({db,resolveSession,resolveInviteIdentity,auth
     return createIntegrationHandler({db,resolvePrincipal,registry,bindVerifiedSlot,allowedReturnOrigins:allowedOrigins,connectionLifecycle})(request);
    }
   }
+  if(kind==='voice'&&/^\/api\/v1\/voice\/[a-f0-9-]{36}\/stream(?:\/|$)/i.test(path))return voiceStreaming?voiceStreaming(request):error(503,'VOICE_STREAM_UNAVAILABLE');
   // Session endpoints must run outside the shared domain transaction.
   if(kind==='account'&&path.startsWith('/api/v1/account/sessions'))return createPlatformHandler({db,resolvePrincipal,auth,allowedOrigins})(request);
   // Shared service admission limits survive requests; provider I/O owns no outer transaction.
@@ -108,13 +113,15 @@ export function createDomainRouter({db,resolveSession,resolveInviteIdentity,auth
    if(['owner','admin'].includes(membership?.role))p.scopes.push('business:pii');
    if(['threads','memory','insights','routines','voice','staff'].includes(kind)&&!p.product_rights.includes('ai-staff'))throw error(403,'AI_STAFF_REQUIRED');
    const scoped=scopedDatabase(tx);let handler;
-   if(kind==='work-center')handler=createTaskControlsHandler({db:scoped,resolvePrincipal});
+   if(kind==='outcome-feedback')handler=createOutcomeFeedbackHandler({...outcomeFeedbackOptions,db:scoped,resolvePrincipal});
+   else if(kind==='work-center')handler=createTaskControlsHandler({db:scoped,resolvePrincipal});
    else if(['team','context','settings','notifications','search','support','account'].includes(kind))handler=createPlatformHandler({db:scoped,resolvePrincipal,auth,allowedOrigins});
    else if(['integrations','connections','clients','tools','activity','connection-tests'].includes(kind))handler=createIntegrationHandler({db:scoped,resolvePrincipal,registry:registry,bindVerifiedSlot,allowedReturnOrigins:allowedOrigins});
    else if(['threads','memory','insights','routines'].includes(kind))handler=createStaffHandler({db:scoped,resolvePrincipal});
    else if(kind==='staff')handler=createStaffManagementHandler({...workforceOptions,db:scoped,resolvePrincipal});
    else if(kind==='voice')handler=createVoiceHandler({db:scoped,resolvePrincipal,staffHandler:createStaffHandler({db:scoped,resolvePrincipal})});
    else if(['catalog','publishing','automation','orders','inventory','ads','settlements','pricing','returns'].includes(kind))handler=createCommerceHandler({db:scoped,resolvePrincipal,allowedOrigins,...commerceOptions});
+   else if(path==='/api/v1/billing/change-requests')handler=createBillingChangeRequestsHandler({db:scoped,resolvePrincipal});
    else if(/^\/api\/v1\/billing\/(invoices|subscriptions)$/.test(path))handler=createBillingHandler({...billingOptions,db:scoped,resolvePrincipal});
    else if(['sources','approvals','billing'].includes(kind))handler=createControlHandler({db:scoped,resolvePrincipal,quoteSecret,checkoutAdapter});
    else if(kind==='business'){
