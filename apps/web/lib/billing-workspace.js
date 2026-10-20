@@ -14,3 +14,11 @@ export function billingProposal({subscription,prices,action,targetPriceId,reason
  let target=null;if(action==='review-downgrade'){target=prices.find(p=>p.id===targetPriceId);if(!target||target.id===current.id||target.product!==current.product||target.currency!==current.currency||target.interval!==current.interval||!Number.isSafeInteger(target.amount)||target.amount>=current.amount)throw Error('Choose a lower published price for the same product, currency and interval.');}
  return Object.freeze({state:'local-draft',action,subscriptionId:subscription.id,expectedRevision:Number(subscription.revision),currentPriceId:current.id,targetPriceId:target?.id??null,reason:reason.trim(),effectiveAt:subscription.period_end??null,persisted:false,submitted:false});
 }
+
+export async function submitBillingProposal(request,proposal,{requestId,confirmed}={}){
+ if(confirmed!==true||!proposal||proposal.state!=='local-draft'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(requestId??''))throw Error('Confirm the exact proposal before submitting.');
+ const body={requestId,subscriptionId:proposal.subscriptionId,expectedRevision:proposal.expectedRevision,kind:proposal.action==='review-cancellation'?'cancellation':'downgrade',reason:proposal.reason,...(proposal.action==='review-downgrade'?{targetPriceId:proposal.targetPriceId}:{})};
+ const result=unwrap(await request('billing/change-requests','POST',body));
+ if(result?.id!==requestId||result?.subscription_id!==proposal.subscriptionId||result?.state!=='awaiting-review'||result?.providerMutation!==false||result?.scheduled!==false)throw Error('No saved review receipt was confirmed. Refresh saved requests before retrying.');
+ return result;
+}
