@@ -33,7 +33,7 @@ export function createOutcomeFeedbackService({db,resolveEvidence,clock=()=>new D
  };
  async function evidence(tx,p,row){
   const versions=[];let reads=0;
-  const read=async(ref,depth=0,seen=new Set())=>{
+  const read=async(ref,depth=0,seen=new Set(),expectedTask=row)=>{
    if(++reads>200||typeof ref!=='string'||ref.length>256||depth>3||seen.has(ref))fail(409,'CURRENT_OUTCOME_EVIDENCE_REQUIRED');
    const next=new Set(seen);next.add(ref);const match=/^(workspace-message|message|source|task):([a-f0-9-]{36})$/i.exec(ref);
    if(match&&uuid(match[2])){
@@ -43,11 +43,11 @@ export function createOutcomeFeedbackService({db,resolveEvidence,clock=()=>new D
      if(!source||source.created_by!==p.user_id||!Number.isSafeInteger(source.revision)||!/^[a-f0-9]{64}$/.test(source.content_hash))fail(409,'CURRENT_OUTCOME_SOURCE_REQUIRED');
      return {ref,revision:source.revision,digest:digest({hash:source.content_hash,content:source.content})};
     }
-    if(kind==='task'){const linked=await task(tx,p,id),sources=[];for(const source of linked.evidence_refs)sources.push(await read(source,depth+1,next));return {ref,revision:linked.revision,digest:digest({linked,sources})};}
+    if(kind==='task'){const linked=await task(tx,p,id),sources=[];for(const source of linked.evidence_refs)sources.push(await read(source,depth+1,next,linked));return {ref,revision:linked.revision,digest:digest({linked,sources})};}
     const messages=(await tx.query(kind==='workspace-message'?'SELECT id,revision,content,sources,task_id FROM bt_workspace_messages WHERE organization_id=$1 AND actor_id=$2 AND role=\'assistant\' AND task_id=$3 FOR SHARE':'SELECT id,revision,content,sources,task_id FROM bt_workspace_messages WHERE organization_id=$1 AND actor_id=$2 AND id=$3 FOR SHARE',[p.organization_id,p.user_id,id])).rows;
-    if(messages.length!==1||kind==='workspace-message'&&messages[0].task_id!==row.id)fail(409,'CURRENT_OUTCOME_MESSAGE_REQUIRED');
+    if(messages.length!==1||kind==='workspace-message'&&messages[0].task_id!==expectedTask.id)fail(409,'CURRENT_OUTCOME_MESSAGE_REQUIRED');
     const message=messages[0];if(!Array.isArray(message.sources)||message.sources.length>50)fail(409,'CURRENT_OUTCOME_SOURCE_REQUIRED');
-    const sources=[];for(const source of message.sources)sources.push(await read(source,depth+1,next));
+    const sources=[];for(const source of message.sources)sources.push(await read(source,depth+1,next,expectedTask));
     return {ref,revision:message.revision,digest:digest({message,sources})};
    }
    if(typeof resolveEvidence!=='function')fail(409,'CURRENT_OUTCOME_EVIDENCE_REQUIRED');

@@ -47,3 +47,32 @@ test('unknown provider evidence requires exact current trusted proof and expires
   assert.equal((await service.submit(p,body)).duplicate,false);assert.equal((await service.list(p,task.id)).length,1);now=new Date('2026-10-20T12:02:00Z');await assert.rejects(service.list(p,task.id),/CURRENT_OUTCOME_EVIDENCE_REQUIRED/);
  }finally{await db.close();}
 });
+
+test('actual Chief response citing verified prior task through current memory remains feedback eligible',async()=>{
+ const {staffMigration,memoryVersioningMigration,createStaffHandler}=await import('./workspace.mjs');
+ const {createPersistedActivities}=await import('../../services/workers/persisted-activities.mjs');
+ const {createOutcomeFeedbackService}=await import('./outcome-feedback.mjs');
+ const db=new PGlite(),org=randomUUID(),actor=randomUUID(),p={organization_id:org,user_id:actor};
+ try{
+  await db.exec("CREATE SCHEMA botsteam;CREATE TABLE botsteam.memberships(organization_id uuid,user_id uuid,role text,active boolean);CREATE TABLE botsteam.subscriptions(organization_id uuid,price_id text,quantity integer,state text);CREATE FUNCTION botsteam.reject_mutation() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'immutable';END $$;");
+  await db.exec(taskMigration);await db.exec(staffMigration);await db.exec(memoryVersioningMigration);await db.exec(outcomeFeedbackMigration);
+  await db.query("INSERT INTO botsteam.memberships VALUES($1,$2,'owner',true)",[org,actor]);await db.query("INSERT INTO botsteam.subscriptions VALUES($1,'staff-business-v1',1,'active')",[org]);
+  const repository=new PostgresTaskRepository(db),staff=createStaffHandler({db,resolvePrincipal:async()=>p});
+  const post=async(path,body)=>{const response=await staff(new Request('https://fixture/api/v1/'+path,{method:'POST',headers:{'content-type':'application/json','idempotency-key':randomUUID()},body:JSON.stringify(body)}));assert.ok(response.ok,JSON.stringify(await response.clone().json()));return (await response.json()).data;};
+  const thread=await post('threads',{title:'Evidence follow-up'});
+  const first=await post('threads/'+thread.id+'/messages',{content:'Review this confirmed goal.',revision:thread.revision});
+  const firstTask=await repository.get(p,first.task.id);
+  const activity=createPersistedActivities({db,taskRepository:repository,assertRuntimeAllowed:async()=>true,resolveAuthority:async()=>({allowed:true}),analyze:async({context})=>({text:'A grounded response.',sources:context.memory.length?['task:'+firstTask.id]:['message:'+first.message.id]})});
+  assert.equal((await activity.planBounded({organizationId:org,commandRef:firstTask.command_id})).state,'completed-verified');
+  await post('memory',{content:'Retain the prior verified analysis.',sources:['task:'+firstTask.id]});
+  const revision=(await db.query('SELECT revision FROM bt_workspace_threads WHERE id=$1',[thread.id])).rows[0].revision;
+  const second=await post('threads/'+thread.id+'/messages',{content:'Follow up on prior analysis.',revision});
+  const nextTask=await repository.get(p,second.task.id);assert.equal((await activity.planBounded({organizationId:org,commandRef:nextTask.command_id})).state,'completed-verified');
+  const completed=await repository.get(p,nextTask.id),feedback=createOutcomeFeedbackService({db});
+  const saved=await feedback.submit(p,{requestId:randomUUID(),taskId:nextTask.id,expectedRevision:completed.revision,rating:5,useful:true});
+  assert.equal(saved.businessOutcomeVerified,false);assert.equal((await feedback.list(p,nextTask.id)).length,1);
+  // Directly substituting another task's assistant proof must still be denied.
+  await db.query('UPDATE bt_tasks SET evidence_refs=$1 WHERE organization_id=$2 AND id=$3',[JSON.stringify(['workspace-message:'+firstTask.id]),org,nextTask.id]);
+  await assert.rejects(feedback.submit(p,{requestId:randomUUID(),taskId:nextTask.id,expectedRevision:completed.revision,rating:5,useful:true}),/CURRENT_OUTCOME_MESSAGE_REQUIRED/);
+ }finally{await db.close();}
+});
