@@ -13,7 +13,7 @@ export function createApi({sessionResolver=async()=>null, repository={tasks:new 
    const session=await sessionResolver(req);
    const principal=assertPrincipal(session,req.headers['x-organization-id']??session?.organization_id);
    const envelope=data=>({data,request_id:requestId,observed_at:clock().toISOString(),evidence_refs:[]});
-   if(path==='/api/v1/session'&&req.method==='GET')return send(200,envelope(principal));
+   if(path==='/api/v1/session'&&req.method==='GET')return send(200,envelope({...principal,...(typeof session.session_id==='string'&&session.session_id.length>0&&session.session_id.length<=200?{session_id:session.session_id}:{})}));
    if(path==='/api/v1/tasks'&&req.method==='GET')return send(200,envelope(repository.list?await repository.list(principal):[...repository.tasks.values()].filter(t=>t.organization_id===principal.organization_id)));
    if(path==='/api/v1/tasks'&&req.method==='POST'){
     if(!principal.product_rights.includes('ai-staff'))throw new DomainError('FORBIDDEN','AI Staff entitlement required');

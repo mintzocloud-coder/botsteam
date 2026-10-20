@@ -37,3 +37,5 @@ export async function readEntitlementsInTransaction(c,organizationId){const rows
 export async function readEntitlements(client,organizationId){return withTenant(client,organizationId,c=>readEntitlementsInTransaction(c,organizationId));}
 export {createCheckoutQuote,activateCheckoutReceipt} from './checkout.mjs';
 export {billingLifecycleMigration,receiveInvoiceWebhook,createBillingHandler} from './lifecycle.mjs';
+
+export {billingChangeRequestsMigration,createBillingChangeRequestsHandler} from './change-requests.mjs';

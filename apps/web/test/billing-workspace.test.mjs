@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {loadBillingWorkspace,billingAmount,billingProposal} from '../lib/billing-workspace.js';
+import {loadBillingWorkspace,billingAmount,billingProposal,submitBillingProposal} from '../lib/billing-workspace.js';
 import {createControlHandler} from '../../../packages/control/index.mjs';
 import {createBillingHandler} from '../../../packages/billing/lifecycle.mjs';
 import {prices} from '../../../packages/billing/index.mjs';
@@ -13,3 +13,11 @@ test('billing workspace reads actual HTTP contracts without quote, checkout or m
  const draft=billingProposal({subscription:result.subscriptions[0],prices:result.prices,action:'review-downgrade',targetPriceId:'staff-business-v1',reason:'Review lower tier'});assert.equal(draft.expectedRevision,3);assert.equal(draft.submitted,false);assert.equal(draft.persisted,false);assert.equal(Object.isFrozen(draft),true);
 });
 test('drafts reject cross-product/currency/upgrades and never claim unsupplied amounts or usage',async()=>{const subscription={id:'s',price_id:'staff-growth-v1',revision:2};for(const targetPriceId of ['mcp-monthly-v1','staff-growth-v1','unknown'])assert.throws(()=>billingProposal({subscription,prices:Object.values(prices),action:'review-downgrade',targetPriceId,reason:'review'}),/lower published/);assert.throws(()=>billingProposal({subscription:{...subscription,revision:0},prices:Object.values(prices),action:'review-cancellation',reason:'review'}),/versioned/);assert.equal(billingAmount(900,'USD'),'USD 900 minor units');assert.equal(billingAmount(null,'USD'),'Amount not supplied');const partial=await loadBillingWorkspace(async path=>{if(path==='billing')return {data:{prices:[],product_rights:[],subscriptions:[]}};throw Error('Permission denied')});assert.equal(partial.invoices,null);assert.equal(partial.usage,null);assert.equal(partial.errors.length,2);assert.deepEqual(partial.productRights,[])});
+
+test('explicit confirmed review submits stable request ID and exact immutable proposal only',async()=>{
+ const id='00000000-0000-4000-8000-000000000001',sub='00000000-0000-4000-8000-000000000002';const proposal=billingProposal({subscription:{id:sub,price_id:'staff-growth-v1',revision:4},prices:Object.values(prices),action:'review-downgrade',targetPriceId:'staff-business-v1',reason:'Lower tier review'});const calls=[];
+ const request=async(path,method,body)=>{calls.push({path,method,body});return {data:{id,subscription_id:sub,state:'awaiting-review',providerMutation:false,scheduled:false}};};
+ await assert.rejects(submitBillingProposal(request,proposal,{requestId:id,confirmed:false}));assert.equal(calls.length,0);
+ const receipt=await submitBillingProposal(request,proposal,{requestId:id,confirmed:true});assert.equal(receipt.state,'awaiting-review');assert.deepEqual(calls,[{path:'billing/change-requests',method:'POST',body:{requestId:id,subscriptionId:sub,expectedRevision:4,kind:'downgrade',reason:'Lower tier review',targetPriceId:'staff-business-v1'}}]);
+ await assert.rejects(submitBillingProposal(async()=>({data:{id,subscription_id:sub,state:'applied'}}),proposal,{requestId:id,confirmed:true}),/No saved review receipt/);
+});
