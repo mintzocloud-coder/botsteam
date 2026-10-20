@@ -1,5 +1,5 @@
 {
-  "local_integration_head": "831607e2c60e8ac6878fc2f22afe4c674654f9d6",
+  "local_integration_head": "8eda5a7a4778e9d8c0ec7704dcd5898439722b34",
   "source_snapshot": "GitHub API source sync; original history bundle retained, resumed history in verified text recovery chunks",
   "full_product_complete": false,
   "phase": "A implementation in progress",
@@ -34,7 +34,7 @@
     "resumed/staff c6933bf43e31f84d21bbf5527da77a179956ac62"
   ],
   "canonical_repository": "https://github.com/mintzocloud-coder/botsteam",
-  "canonical_parent_sha": "539374347c241d4945874ad385327bbb67505dea",
+  "canonical_parent_sha": "95c53cb6431df4bfad184c7bbb98d7c65efd811d",
   "recorded_at": "2026-10-19T22:03:08.311003+00:00",
-  "resume_rule": "Fetch current GitHub main; repository contents override all historical checkpoint heads."
+  "resume_rule": "Fetch latest GitHub main and verify source; current repository code supersedes historical checkpoint references."
 }

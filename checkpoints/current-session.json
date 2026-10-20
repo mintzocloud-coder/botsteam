@@ -2,9 +2,9 @@
   "schema": 1,
   "project": "BotsTeam 2.0",
   "phase": "A_FUNCTIONAL_IMPLEMENTATION_IN_PROGRESS",
-  "recorded_at": "2026-10-20T03:56:50.746820+00:00",
-  "canonical_base": "0e6d980be4987ba14240cf2f0574fddfd3460df6",
-  "local_source_head": "eb089710171b8c5f8ecd0aeabcf12f23e6a9303a",
+  "recorded_at": "2026-10-20T04:03:45.979146+00:00",
+  "canonical_base": "95c53cb6431df4bfad184c7bbb98d7c65efd811d",
+  "local_source_head": "8eda5a7a4778e9d8c0ec7704dcd5898439722b34",
   "full_product_complete": false,
   "full_modules_acceptance_verified": 0,
   "scope": {
@@ -51,7 +51,11 @@
     "four approved immutable v1 industry pack configurations and source-bound computed runs",
     "Chief staff planner bounded current authority and source validation with atomic delegation outbox",
     "consented native capture and server inspected encrypted owner/session-bound audio uploads, exact transcript review and guarded task creation",
-    "persistent voice provider admission across requests and cancellation-resistant capacity limits"
+    "persistent voice provider admission across requests and cancellation-resistant capacity limits",
+    "verified proactive routine guard and idempotent review-only draft task bridge with current membership/source/routine-revision context, bounded worker composition",
+    "encrypted voice artifact expiration revocation and durable idempotent deletion retries preserving original messages/sessions",
+    "bounded cancellable audio inspector/upload admission retained until underlying adapters settle",
+    "read SDK redirect denial, response bounds and conservative fixture evidence labels"
   ],
   "targeted_diagnostics_passed": [
     "official TOTP and recovery code single-use database flow",
@@ -67,7 +71,6 @@
   "phase_b_comprehensive_campaign": "NOT_STARTED_PENDING_FUNCTIONAL_FREEZE",
   "pending_current_work": [
     "Phase A remaining approved functional gaps; no code freeze reached",
-    "Review and verify saved proactive routine patch before worker integration",
     "Durable publishing relay and remaining single/bulk/album workflows",
     "Remaining industry/customer/admin screens and native platform capabilities",
     "External provider/storage/vault/device proofs remain pending"
@@ -83,12 +86,10 @@
   "continuity": "GitHub main is canonical. Fetch latest main before resuming, preserve newer remote changes, verify source hashes. No background or unattended continuation is running.",
   "latest_targeted_diagnostics": {
     "status": "passed",
-    "root_cohort": 13,
-    "hosted_sql_http": 1,
-    "voice_shared_http": 1,
-    "mapping_sql_http_agent": 5,
-    "industry_business_agent": 35,
-    "scope": "Phase A affected diagnostics only; no comprehensive acceptance campaign"
+    "routine_voice_worker": 4,
+    "hosted_mcp_connector": 3,
+    "voice_timeout_cleanup_rerun": 1,
+    "scope": "Phase A targeted integration only"
   },
   "recovery": {
     "source": "latest canonical GitHub 0e6d980",
@@ -103,36 +104,41 @@
   "active_engineering_workstreams": [],
   "next_tasks": [
     {
-      "id": "NEXT-PROACTIVE",
-      "task": "Review saved routine-task-planner.patch, complete current source/routine/authority gates and targeted SQL tests, then integrate into worker composition."
-    },
-    {
-      "id": "NEXT-VOICE-RETENTION",
-      "task": "Implement durable cleanup/retries for expired/preparing encrypted voice artifacts, add bounded inspector deadline and real configured media provider/storage evidence."
+      "id": "NEXT-PUBLISHING",
+      "task": "Wire internal durable publication queue relay to journaled central approvals/dispatch and independent verification; retain unknown-effect and missing-adapter holds."
     },
     {
       "id": "NEXT-INDUSTRY-UI",
-      "task": "Add typed four-pack configuration and run customer screens using new approved backend contracts."
-    },
-    {
-      "id": "NEXT-PUBLISHING",
-      "task": "Complete internal publication queue relay to journaled central approval dispatch and independent verification; preserve unknown effects."
+      "task": "Implement typed four-pack configuration and source-backed run customer screens against current approved business contracts."
     },
     {
       "id": "NEXT-MCP-HEALTH",
-      "task": "Finish current connection health/reconnect evidence and credential refresh recovery without changing seller/marketplace identity."
+      "task": "Complete current connection health/reconnect evidence and credential refresh recovery, preserving immutable seller/marketplace identity."
+    },
+    {
+      "id": "NEXT-STAFF-COMPOSITION",
+      "task": "Supply independently approved current routine/task/source policy adapters and provider-backed context in hosted worker composition; missing adapters stay held."
     },
     {
       "id": "NEXT-NATIVE",
-      "task": "Complete actual Tauri native notifications/capabilities and voice provider transport; actual device proof pending."
+      "task": "Complete actual Tauri platform notification/capability sources and voice provider transport; no OS/device proof yet."
+    },
+    {
+      "id": "NEXT-SCOPE-GAPS",
+      "task": "Continue remaining approved 96-module functional gaps before Phase B comprehensive 96/60/114 acceptance campaign."
     }
   ],
   "worker_blocker": "Parallel workers reached platform usage limit; no unattended work claimed.",
   "pending_patches": [
     {
       "path": "checkpoints/pending/routine-task-planner.patch",
-      "status": "UNVERIFIED_NOT_APPLIED",
-      "reason": "worker interrupted before diagnostics; review before applying"
+      "status": "SUPERSEDED_BY_VERIFIED_IMPLEMENTATION",
+      "implementation": [
+        "packages/ai/brief.mjs",
+        "services/workers/routine-task-planner.mjs",
+        "services/workers/proactive-routine.mjs"
+      ],
+      "instruction": "Historical interrupted patch: do not reapply. Current source includes fixes and tests."
     }
   ]
 }

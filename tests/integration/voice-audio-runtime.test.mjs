@@ -1,3 +1,4 @@
+import {createVoiceAudioStore} from '../../packages/ai/voice-audio.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import {randomBytes} from 'node:crypto';import {createDevelopmentRuntime} from '../../services/api/development.mjs';
 test('authenticated inspected audio is private, session-bound and provider transcript requires exact review',{timeout:60000},async()=>{
  const origin='http://localhost:4100',objects=new Map();let failPut=false;
@@ -18,5 +19,13 @@ test('authenticated inspected audio is private, session-bound and provider trans
  const confirmed=await call('voice/'+session.id+'/confirm',{revision:draft.revision,thread_revision:thread.revision,transcript:draft.transcript,confirm_transcript:true,confirm_ambiguities:true});assert.equal(confirmed.status,200,await confirmed.clone().text());assert.equal((await confirmed.json()).data.task.state,'queued');
  const second=(await(await call('voice',{thread_id:thread.id,microphone_consent:true})).json()).data;assert.equal((await call('voice/'+second.id+'/recognize',{revision:1,audio_ref:asset.audio_ref})).status,403);
  failPut=true;assert.equal((await upload(second.id,1)).status,500);assert.equal((await app.db.query("SELECT count(*)::int AS n FROM bt_voice_audio WHERE state='preparing'")).rows[0].n,1);
+ const identity=(await(await call('session')).json()).data;let deleteFails=true;
+ const cleanup=createVoiceAudioStore({db:app.db,now:()=>new Date(Date.now()+3601000),objectStore:{delete:async key=>{if(deleteFails)throw Error('fixture delete failure');objects.delete(key);}}});
+ assert.deepEqual(await cleanup.cleanupExpired({organizationId:identity.organization_id}),{selected:2,purged:0,pending:2});assert.equal((await app.db.query("SELECT count(*)::int AS n FROM bt_voice_audio WHERE state='expired'")).rows[0].n,2);
+ deleteFails=false;assert.deepEqual(await cleanup.cleanupExpired({organizationId:identity.organization_id}),{selected:2,purged:2,pending:0});assert.equal(objects.size,0);assert.equal((await app.db.query('SELECT count(*)::int AS n FROM bt_voice_sessions')).rows[0].n,2);assert.equal((await app.db.query('SELECT count(*)::int AS n FROM bt_workspace_messages')).rows[0].n,1);
+ let settleInspector;const inspectorGate=new Promise(r=>{settleInspector=r;});
+ const bounded=createVoiceAudioStore({db:app.db,encryptionKey:randomBytes(32),maxConcurrentUploads:1,operationTimeoutMs:5,objectStore:{put:async()=>assert.fail('late cancelled inspection must not upload'),get:async()=>Buffer.alloc(0)},inspectAudio:async({mime})=>{await inspectorGate;return {clean:true,mime,durationMs:1000,evidenceLevel:'fixture'};}});
+ const uploadInput={sessionId:second.id,revision:1,microphoneConsent:true,mime:'audio/webm',bytes:media};
+ await assert.rejects(bounded.upload(identity,uploadInput),e=>e.status===408);await assert.rejects(bounded.upload(identity,uploadInput),e=>e.status===429);settleInspector();await new Promise(r=>setImmediate(r));assert.equal((await app.db.query('SELECT count(*)::int AS n FROM bt_voice_audio')).rows[0].n,2);
  }finally{await new Promise(r=>app.server.close(r));await app.close();}
 });
