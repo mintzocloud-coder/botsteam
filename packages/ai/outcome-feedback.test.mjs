@@ -18,6 +18,7 @@ test('feedback binds exact verified task and current evidence without changing a
   const body={requestId:randomUUID(),taskId:task.id,expectedRevision:1,rating:4,useful:true,correction:'Use a newer source next time.'};
   const call=async(method='POST',value=body)=>{const r=await handler(new Request('https://fixture/api/v1/outcome-feedback'+(method==='GET'?'/'+task.id:''),{method,...(method==='POST'?{headers:{'content-type':'application/json'},body:JSON.stringify(value)}:{})}));return {status:r.status,...await r.json()};};
   assert.equal((await call()).status,409);
+  const oversized=await handler(new Request('https://fixture/api/v1/outcome-feedback',{method:'POST',headers:{'content-type':'application/json'},body:' '.repeat(8193)}));assert.equal(oversized.status,413);
   await repository.project(p,task.id,1,{state:'running'});await repository.project(p,task.id,2,{state:'verifying'});await repository.project(p,task.id,3,{state:'completed-verified',evidence_refs:['workspace-message:'+task.id],result:{kind:'chief-response',external_effect:false}});
   body.expectedRevision=4;
   const created=await call();assert.equal(created.status,201);assert.equal(created.data.classification,'user-reported-on-verified-task');assert.equal(created.data.businessOutcomeVerified,false);assert.equal(created.data.policyChanged,false);

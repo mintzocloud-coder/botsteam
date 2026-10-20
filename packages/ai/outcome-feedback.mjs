@@ -84,7 +84,7 @@ export function createOutcomeFeedbackHandler({db,resolvePrincipal,...options}){
   if(request.method==='GET'&&match[1])return Response.json({data:await service.list(principal,match[1])},{headers:{'cache-control':'no-store'}});
   if(request.method!=='POST'||match[1])fail(405,'METHOD_NOT_ALLOWED');
   if(request.headers.get('content-type')?.split(';')[0]!=='application/json')fail(415,'JSON_REQUIRED');
-  const raw=await request.text();if(Buffer.byteLength(raw)>8192)fail(413,'FEEDBACK_TOO_LARGE');let body;try{body=JSON.parse(raw);}catch{fail(400,'INVALID_JSON');}
+  const reader=request.body?.getReader();if(!reader)fail(400,'INVALID_JSON');let size=0;const chunks=[];try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>8192){await reader.cancel();fail(413,'FEEDBACK_TOO_LARGE');}chunks.push(value);}}finally{reader.releaseLock();}let body;try{body=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)));}catch{fail(400,'INVALID_JSON');}
   const result=await service.submit(principal,body);return Response.json({data:result},{status:result.duplicate?200:201,headers:{'cache-control':'no-store'}});
  }catch(error){return Response.json({error:{code:error.status?error.code:'OUTCOME_FEEDBACK_UNAVAILABLE'}},{status:error.status??503,headers:{'cache-control':'no-store'}});}};
 }
