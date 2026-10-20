@@ -24,7 +24,7 @@ export function createLiveVoiceClient({origin,current,verify,fetchImpl=globalThi
  const receive=async(s,event)=>{
   await check(s);if(event.type==='ready'){if(s.streamId||!uuid(event.stream_id)||event.format!=='pcm16-16000-mono')throw fault('Invalid voice stream identity');s.streamId=event.stream_id;s.readyResolve();return;}
   if(!s.streamId||!Number.isSafeInteger(event.turn)||event.turn<0)throw fault('Invalid voice stream event');
-  if(event.type==='interrupted'){s.turn=event.turn;s.interruptPending=false;clearPlayback(s);return;}
+  if(event.type==='interrupted'){if(event.turn<(s.minimumTurn??0))return;s.turn=event.turn;s.interruptPending=false;clearPlayback(s);return;}
   if(s.interruptPending||event.turn!==s.turn)return;
   if(event.type==='caption-delta'){if(typeof event.text!=='string'||(s.captionChars+=event.text.length)>10000)throw fault('Caption limit reached');onCaption(event.text,s.turn);return;}
   if(event.type==='turn-end')return;
@@ -38,7 +38,7 @@ export function createLiveVoiceClient({origin,current,verify,fetchImpl=globalThi
   async start({voiceSessionId,revision,consent}){
    if(consent!==true||!uuid(voiceSessionId)||!Number.isSafeInteger(revision)||revision<1)throw fault('Explicit microphone consent and current voice session required');
    await cancel();if(!AudioContextCtor||!AudioWorkletNodeCtor)throw fault('Live microphone audio is unsupported on this device');
-   const attempt=epoch;const identity=await verify();if(attempt!==epoch)return;if(!same(identity,current())||!uuid(identity?.organization_id))throw fault('Current authenticated session required');
+   const attempt=epoch;const identity=await verify();if(attempt!==epoch)return;if(!same(identity,current())||!uuid(identity?.organization_id)||typeof identity.session_id!=='string'||!identity.session_id)throw fault('Current authenticated session required');
    const s={epoch:++epoch,identity,voiceId:voiceSessionId,abort:new AbortController(),playing:new Set(),pending:[],pendingBytes:0,inputBytes:0,outputBytes:0,captionChars:0,playAt:0,turn:0};active=s;s.duration=setTimeout(()=>void cancel(),60000);report('requesting-microphone');
    try{
     s.context=new AudioContextCtor();await s.context.resume();s.media=await getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true},video:false});
@@ -55,6 +55,6 @@ export function createLiveVoiceClient({origin,current,verify,fetchImpl=globalThi
    }catch(e){if(active===s){await cancel();report('stopped');}throw e;}
   },
   async finishInput(){const s=active;if(!s||s.inputFinished)return;s.inputFinished=true;s.capture?.disconnect();s.source?.disconnect();s.media?.getTracks().forEach(track=>track.stop());while(s.sending&&active===s)await new Promise(resolve=>setTimeout(resolve,10));if(active!==s)return;await flush(s);if(active===s){await call(s,'finish',{});report('receiving');}},
-  async interrupt(){const s=active;if(!s?.streamId)return;s.interruptPending=true;clearPlayback(s);await call(s,'interrupt',{});},
+  async interrupt(){const s=active;if(!s?.streamId)return;s.interruptPending=true;s.minimumTurn=(s.minimumTurn??s.turn)+1;clearPlayback(s);await call(s,'interrupt',{});},
  };
 }
