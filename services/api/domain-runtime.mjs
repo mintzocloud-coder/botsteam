@@ -1,3 +1,4 @@
+import {createVoiceAudioStore} from '../../packages/ai/voice-audio.mjs';
 import {observabilityMigration} from '../../packages/observability/index.mjs';
 import {readFile} from 'node:fs/promises';
 import {createHash,randomUUID} from 'node:crypto';
@@ -25,7 +26,7 @@ export async function migrateDomains(db){
  const database=transactionalDatabase(db);
  await db.query('CREATE TABLE IF NOT EXISTS bt_domain_migrations(name text PRIMARY KEY,digest text NOT NULL,applied_at timestamptz NOT NULL DEFAULT now())');
  const file=async path=>readFile(new URL('../../'+path,import.meta.url),'utf8');
- const migrations=[['trust-001',await file('packages/data/migrations/001_trust.sql')],['trust-002',await file('packages/data/migrations/002_membership_guards.sql')],['billing-001',await file('packages/billing/001_billing.sql')],['billing-002',await file('packages/billing/002_checkout.sql')],['billing-003',billingLifecycleMigration],['platform-001',platformMigration],['platform-002',platformAccountMigration],['personal-data-001',dataControlMigration],['export-retention-001',await file('packages/platform/004_export_retention.sql')],['export-materialization-001',await file('packages/platform/005_export_materialization.sql')],['integrations-001',integrationMigration],['oauth-grants-001',oauthGrantMigration],['connection-slots-001',connectionSlotsMigration],['mcp-read-metering-001',await file('packages/integration-control/005_read_metering.sql')],['staff-001',staffMigration],['memory-versioning-001',memoryVersioningMigration],['observability-001',observabilityMigration],['workforce-001',workforceMigration],['workforce-002',await file('packages/ai/002_workforce_execution.sql')],['workforce-dispatch-001',await file('packages/ai/003_workforce_dispatch.sql')],['voice-001',voiceMigration],['brief-001',briefMigration],['control-001',controlMigration],['worker-approvals-001',workerApprovalsMigration]];
+ const migrations=[['trust-001',await file('packages/data/migrations/001_trust.sql')],['trust-002',await file('packages/data/migrations/002_membership_guards.sql')],['billing-001',await file('packages/billing/001_billing.sql')],['billing-002',await file('packages/billing/002_checkout.sql')],['billing-003',billingLifecycleMigration],['platform-001',platformMigration],['platform-002',platformAccountMigration],['personal-data-001',dataControlMigration],['export-retention-001',await file('packages/platform/004_export_retention.sql')],['export-materialization-001',await file('packages/platform/005_export_materialization.sql')],['integrations-001',integrationMigration],['oauth-grants-001',oauthGrantMigration],['connection-slots-001',connectionSlotsMigration],['mcp-read-metering-001',await file('packages/integration-control/005_read_metering.sql')],['staff-001',staffMigration],['memory-versioning-001',memoryVersioningMigration],['observability-001',observabilityMigration],['workforce-001',workforceMigration],['workforce-002',await file('packages/ai/002_workforce_execution.sql')],['workforce-dispatch-001',await file('packages/ai/003_workforce_dispatch.sql')],['voice-001',voiceMigration],['voice-audio-001',await file('packages/ai/voice-audio.sql')],['brief-001',briefMigration],['control-001',controlMigration],['worker-approvals-001',workerApprovalsMigration]];
  for(const name of ['001_commerce','002_telegram','003_albums','004_album_duplicates','005_quarantine'])migrations.push(['commerce-'+name,await file('packages/commerce/migrations/'+name+'.sql')]);
  migrations.push(['commerce-workspace',workspaceMigration],['commerce-queue',publicationQueueMigration]);
  for(const [name,sql] of migrations)await database.transaction(async tx=>{
@@ -47,8 +48,9 @@ function scopedDatabase(tx){
  return scoped;
 }
 const error=(status,code)=>Response.json({error:{code}},{status});
-export function createDomainRouter({db,resolveSession,resolveInviteIdentity,auth,allowedOrigins=[],integrationRegistry=[],bindVerifiedSlot,commerceOptions={},workforceOptions={},billingOptions={},dataControlOptions={},quoteSecret,checkoutAdapter}){
- const database=transactionalDatabase(db);
+export function createDomainRouter({db,resolveSession,resolveInviteIdentity,auth,allowedOrigins=[],integrationRegistry=[],bindVerifiedSlot,commerceOptions={},workforceOptions={},billingOptions={},dataControlOptions={},voiceOptions={},quoteSecret,checkoutAdapter}){
+ const database=transactionalDatabase(db),voicePrincipals=new WeakMap(),voiceAudio=createVoiceAudioStore({...voiceOptions.audio,db});
+ const voice=createVoiceHandler({...voiceOptions,db,resolvePrincipal:async req=>voicePrincipals.get(req),authorizeAudioRef:(p,ref,opts={})=>voiceOptions.authorizeAudioRef?voiceOptions.authorizeAudioRef(p,ref,opts):voiceAudio.authorize(p,ref,{...opts,sessionId:p.voice_session_id}),transcribe:voiceOptions.transcribe?async input=>voiceOptions.transcribe({...input,audio:await voiceAudio.read(input.principal,input.audio_ref,{sessionId:input.principal.voice_session_id})}):undefined});
  return async request=>{
   const path=new URL(request.url).pathname,kind=path.split('/')[3];
   if(!path.startsWith('/api/v1/'))return error(404,'NOT_FOUND');
@@ -63,6 +65,19 @@ export function createDomainRouter({db,resolveSession,resolveInviteIdentity,auth
   const resolvePrincipal=async()=>p;
   // Session endpoints must run outside the shared domain transaction.
   if(kind==='account'&&path.startsWith('/api/v1/account/sessions'))return createPlatformHandler({db,resolvePrincipal,auth,allowedOrigins})(request);
+  // Shared service admission limits survive requests; provider I/O owns no outer transaction.
+  if(kind==='voice'){
+   try{
+    if(!p.product_rights.includes('ai-staff'))return error(403,'AI_STAFF_REQUIRED');
+    const active=await database.transaction(async tx=>{await tx.query("SELECT set_config('app.organization_id',$1,true)",[p.organization_id]);return (await tx.query('SELECT id FROM botsteam.memberships WHERE organization_id=$1 AND user_id=$2 AND active=true',[p.organization_id,p.user_id])).rows.length;});if(!active)return error(403,'MEMBERSHIP_DENIED');
+    p.voice_session_id=path.split('/')[4];
+    if(request.method==='POST'&&/^\/api\/v1\/voice\/[a-f0-9-]{36}\/audio$/i.test(path)){
+     if(Number(request.headers.get('content-length'))>5242880)return error(413,'VOICE_AUDIO_TOO_LARGE');
+     const bytes=Buffer.from(await request.arrayBuffer());return Response.json({data:await voiceAudio.upload(p,{sessionId:p.voice_session_id,revision:Number(request.headers.get('x-voice-revision')),microphoneConsent:request.headers.get('x-microphone-consent')==='true',mime:request.headers.get('content-type')?.split(';')[0],bytes,signal:request.signal})});
+    }
+    voicePrincipals.set(request,p);try{return await voice(request);}finally{voicePrincipals.delete(request);}
+   }catch(e){return error(e.status??500,e.code??'VOICE_REQUEST_FAILED');}
+  }
   // Export processing owns durable preparation/ready transactions across storage I/O.
   if(kind==='account'&&request.method==='POST'&&/^\/api\/v1\/account\/(data-requests\/[a-f0-9-]{36}\/materialize|exports\/[a-f0-9-]{36}\/download)$/i.test(path)){
    p.scopes.push('account:data:export','account:data:download');
@@ -104,7 +119,8 @@ export function createDomainRouter({db,resolveSession,resolveInviteIdentity,auth
   });}catch(e){return e instanceof Response?e:error(Number.isInteger(e.status)?e.status:503,e.status&&e.code?e.code:'DOMAIN_STORAGE_UNAVAILABLE');}
  };
 }
-export async function toFetchRequest(req,origin,maxBytes=1048576){
+export async function toFetchRequest(req,origin,maxBytes){
+ maxBytes??=/^\/api\/v1\/voice\/[a-f0-9-]{36}\/audio$/.test(new URL(req.url,origin).pathname)?5242880:1048576;
  const options={method:req.method,headers:req.headers};
  if(!['GET','HEAD'].includes(req.method)){const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>maxBytes)throw Object.assign(Error('Request too large'),{status:413});chunks.push(chunk);}options.body=Buffer.concat(chunks);}
  return new Request(new URL(req.url,origin),options);

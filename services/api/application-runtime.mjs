@@ -38,7 +38,7 @@ export function createApplicationRuntime({db,auth,baseURL,identityDirectory,trus
    if(req.headers.host&&req.headers.host!==base.host)return sendFetchResponse(error(403,'HOST_DENIED'),res);
    if(!['GET','HEAD','OPTIONS'].includes(req.method)&&req.headers.origin&&!allowedOrigins.includes(req.headers.origin))return sendFetchResponse(error(403,'ORIGIN_DENIED'),res);
    if(adminRuntime&&await adminRuntime.nodeHandler(req,res))return;
-   if(mcpHandler&&path.startsWith(mcpPathPrefix))return sendFetchResponse(await mcpHandler(await toFetchRequest(req,base.origin,65536)),res);
+   if(mcpHandler&&(path.startsWith(mcpPathPrefix)||path.startsWith('/.well-known/oauth-protected-resource'+mcpPathPrefix)))return sendFetchResponse(await mcpHandler(await toFetchRequest(req,base.origin,65536)),res);
    if(telegramHandler&&path.startsWith('/webhooks/telegram/'))return sendFetchResponse(await telegramHandler(await toFetchRequest(req,base.origin,1048576)),res);
    if(path.startsWith('/api/auth/'))return sendFetchResponse(await auth.handler(await toFetchRequest(req,base.origin,65536)),res);
    if(path==='/api/v1/organizations'){

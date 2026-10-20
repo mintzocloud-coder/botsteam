@@ -17,5 +17,5 @@ export function generateListingDraft({target,sources,schema}) {
    fields[name]=fact;
   }
  }
- return {target,fields,source_refs:sources.map(s=>({source_id:s.source_id,revision:s.revision})),issues,generation:{mode:'literal-source-facts',schema_revision:schema?.revision??null},schema_required_fields:required??[]};
+ return {target,fields,source_refs:[...new Map(sources.flatMap(s=>[{source_id:s.source_id,revision:s.revision},...(s.memberSourceRefs??[])]).map(r=>[r.source_id,r])).values()],issues,generation:{mode:'literal-source-facts',schema_revision:schema?.revision??null},schema_required_fields:required??[]};
 }

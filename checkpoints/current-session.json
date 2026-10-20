@@ -2,9 +2,9 @@
   "schema": 1,
   "project": "BotsTeam 2.0",
   "phase": "A_FUNCTIONAL_IMPLEMENTATION_IN_PROGRESS",
-  "recorded_at": "2026-10-19T22:03:08.311003+00:00",
-  "canonical_base": "539374347c241d4945874ad385327bbb67505dea",
-  "local_source_head": "831607e2c60e8ac6878fc2f22afe4c674654f9d6",
+  "recorded_at": "2026-10-20T03:56:50.746820+00:00",
+  "canonical_base": "0e6d980be4987ba14240cf2f0574fddfd3460df6",
+  "local_source_head": "eb089710171b8c5f8ecd0aeabcf12f23e6a9303a",
   "full_product_complete": false,
   "full_modules_acceptance_verified": 0,
   "scope": {
@@ -44,7 +44,14 @@
     "admin tenant telemetry screen and strictly forwarded query selectors",
     "durable encrypted export preparation reservation, bounded cancellable private upload contract, expiration revocation/cleanup retries",
     "explicit published hosted MCP inventory/listing tool adapters with signed HTTP fixtures",
-    "persistent rolling MCP quotas with current policy/membership/slot checks, concurrent reservations and immutable outcomes; unmetered hosted composition denied"
+    "persistent rolling MCP quotas with current policy/membership/slot checks, concurrent reservations and immutable outcomes; unmetered hosted composition denied",
+    "callable Hosted MCP runtime composes current SQL publications/billing/quotas, vault references and read SDKs; protected resource metadata host routing",
+    "reviewed exact source-field mappings with immutable album member source refs and SQL/HTTP stale approval checks",
+    "source-governed customer support controls and typed bulk listing selection/diff/apply/review/proposals",
+    "four approved immutable v1 industry pack configurations and source-bound computed runs",
+    "Chief staff planner bounded current authority and source validation with atomic delegation outbox",
+    "consented native capture and server inspected encrypted owner/session-bound audio uploads, exact transcript review and guarded task creation",
+    "persistent voice provider admission across requests and cancellation-resistant capacity limits"
   ],
   "targeted_diagnostics_passed": [
     "official TOTP and recovery code single-use database flow",
@@ -59,11 +66,11 @@
   ],
   "phase_b_comprehensive_campaign": "NOT_STARTED_PENDING_FUNCTIONAL_FREEZE",
   "pending_current_work": [
-    "Complete remaining approved functional module gaps; Phase A has not reached code freeze",
-    "Wire approved hosted MCP runtime quota policy and actual SDK/vault/provider authorization composition with authorized nonproduction proofs",
-    "Reviewed raw Telegram field mapping publication/composition and complete single/bulk/album listing workflows",
-    "Complete remaining business/industry packs and approved action planning plus all customer/admin screens",
-    "Voice capture/provider transport, Windows/Android platform capabilities and device validation"
+    "Phase A remaining approved functional gaps; no code freeze reached",
+    "Review and verify saved proactive routine patch before worker integration",
+    "Durable publishing relay and remaining single/bulk/album workflows",
+    "Remaining industry/customer/admin screens and native platform capabilities",
+    "External provider/storage/vault/device proofs remain pending"
   ],
   "blocked_evidence": [
     "live provider/marketplace credentials and authorized integration proofs",
@@ -75,55 +82,57 @@
   ],
   "continuity": "GitHub main is canonical. Fetch latest main before resuming, preserve newer remote changes, verify source hashes. No background or unattended continuation is running.",
   "latest_targeted_diagnostics": {
-    "passed": 7,
-    "failed": 0,
-    "scope": "persistent quota SQL, signed MCP HTTP reads/metering denial, personal export HTTP recovery, workforce shared runtime"
+    "status": "passed",
+    "root_cohort": 13,
+    "hosted_sql_http": 1,
+    "voice_shared_http": 1,
+    "mapping_sql_http_agent": 5,
+    "industry_business_agent": 35,
+    "scope": "Phase A affected diagnostics only; no comprehensive acceptance campaign"
   },
   "recovery": {
-    "source": "canonical GitHub ca9c51b",
-    "tracked_files_restored": 333,
-    "old_scratch_preserved": true,
-    "local_only_previous_batch_not_recoverable": true
+    "source": "latest canonical GitHub 0e6d980",
+    "verified_application_files": 357,
+    "remote_archives_preserved_via_base_tree": true,
+    "previous_local_only_interrupted_batch_absent_after_reset": true
   },
   "compilation": {
     "web_next_webpack": "passed",
-    "native_vite": "passed; real platform/device proof pending"
+    "native_vite": "passed in native worktree; actual platform/device proof pending"
   },
   "active_engineering_workstreams": [],
   "next_tasks": [
     {
-      "id": "NEXT-MCP-COMPOSITION",
-      "paths": [
-        "services/gateway/customer-mcp.js",
-        "packages/integration-control/read-metering.mjs",
-        "packages/integration-control/credentials.mjs"
-      ],
-      "task": "Connect explicit current published quota policy and scoped operational SDK factory to the host; missing configuration remains denied."
+      "id": "NEXT-PROACTIVE",
+      "task": "Review saved routine-task-planner.patch, complete current source/routine/authority gates and targeted SQL tests, then integrate into worker composition."
     },
     {
-      "id": "NEXT-TELEGRAM-MAPPING",
-      "paths": [
-        "packages/commerce/src/source-field-extractor.js",
-        "packages/admin/listing-schema.mjs",
-        "apps/web/components/catalog-workspace.jsx"
-      ],
-      "task": "Implement reviewed exact source span mapping publication and trusted runtime resolution; finish album and bulk workflows without inferred facts."
+      "id": "NEXT-VOICE-RETENTION",
+      "task": "Implement durable cleanup/retries for expired/preparing encrypted voice artifacts, add bounded inspector deadline and real configured media provider/storage evidence."
     },
     {
-      "id": "NEXT-SUPPORT-UI",
-      "paths": [
-        "packages/business/src/service.js",
-        "apps/web/components/business-records.jsx"
-      ],
-      "task": "Expose source-governed support resolve/reopen and assignment controls against current membership/revision; no outbound delivery."
+      "id": "NEXT-INDUSTRY-UI",
+      "task": "Add typed four-pack configuration and run customer screens using new approved backend contracts."
     },
     {
-      "id": "NEXT-NATIVE-VOICE",
-      "paths": [
-        "apps/native",
-        "packages/ai/voice.mjs"
-      ],
-      "task": "Complete consented microphone/provider transport, interruptions/captions and native platform capabilities; label blocked device/provider evidence."
+      "id": "NEXT-PUBLISHING",
+      "task": "Complete internal publication queue relay to journaled central approval dispatch and independent verification; preserve unknown effects."
+    },
+    {
+      "id": "NEXT-MCP-HEALTH",
+      "task": "Finish current connection health/reconnect evidence and credential refresh recovery without changing seller/marketplace identity."
+    },
+    {
+      "id": "NEXT-NATIVE",
+      "task": "Complete actual Tauri native notifications/capabilities and voice provider transport; actual device proof pending."
+    }
+  ],
+  "worker_blocker": "Parallel workers reached platform usage limit; no unattended work claimed.",
+  "pending_patches": [
+    {
+      "path": "checkpoints/pending/routine-task-planner.patch",
+      "status": "UNVERIFIED_NOT_APPLIED",
+      "reason": "worker interrupted before diagnostics; review before applying"
     }
   ]
 }

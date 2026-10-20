@@ -61,3 +61,20 @@ case state and do not deliver messages or trigger financial actions.
 Support assignment via `/update` additionally requires a server-owned
 `resolveMember(principal,id)` returning `{id,tenantId,active:true}` for a current
 member of the actor's tenant. Absent or inactive membership is rejected.
+
+Industry pack configuration API (version 1): `GET /business/industry/packs`,
+`POST /business/industry/packs/:packId/configurations`, and
+`GET /business/industry/configurations[/:id]`. Supported IDs are `wholesale`,
+`manufacturing`, `agency`, and `service`. Create with a source-authorized
+`{sourceId,input:{confirmed:true,profile,goal,nextAt}}`; profile and goal are
+nonempty strings and nextAt is UTC. Configurations are immutable records.
+
+`POST /business/industry/configurations/:id/run` accepts
+`{sourceId,input:{configurationId,configurationRevision,rows}}`. The grant binds
+that exact `{input}` including target ID/revision. Each run also rechecks the
+configuration's original source grant. Rows must have unique IDs and the pack's
+explicit metrics: supplier/minor/currency, available/ordered, spendMinor/clicks,
+or endsAt, respectively. Runs persist calculated findings and review plans,
+input rows, configuration digest/source lineage and run-source evidence. Service
+completion uses the recorded asOf clock. Results permit no provider or financial
+writes. The original `POST /business/industry` workflow remains available.

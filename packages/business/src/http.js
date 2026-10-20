@@ -49,15 +49,19 @@ export function createBusinessHttpHandler({authenticate,resolveWorkspace,resolve
       if(segments[0]==='records'&&segments.length>=2&&Object.hasOwn(resourceKinds,segments[1])&&segments[1]!=='records')segments.shift();
       const caseTransition=request.method==='POST'&&segments.length===3&&segments[0]==='support'&&['resolve','reopen'].includes(segments[2]);
       const recordWrite=request.method==='POST'&&segments.length===3&&segments[2]==='update'&&['campaigns','support','office'].includes(segments[0]);
+      const industryRead=request.method==='GET'&&segments[0]==='industry'&&((segments[1]==='packs'&&segments.length===2)||(segments[1]==='configurations'&&[2,3].includes(segments.length)));
+      const industryConfigure=request.method==='POST'&&segments[0]==='industry'&&segments[1]==='packs'&&segments[3]==='configurations'&&segments.length===4;
+      const industryRun=request.method==='POST'&&segments[0]==='industry'&&segments[1]==='configurations'&&segments[3]==='run'&&segments.length===4;
       const reading=request.method==='GET'&&(segments[0]==='leads'||Object.hasOwn(resourceKinds,segments[0]))&&segments.length<=2;
       const leadWrite=request.method==='POST'&&segments[0]==='leads'&&(segments.length===1||(segments.length===3&&['update','archive'].includes(segments[2])));
       const routes=['leads/plan','leads/import','campaign','support','office','finance','finance/reports','industry'];
       const route=path.startsWith('/business/')?path.slice(10):'';
-      if(!comparing&&!exporting&&!reading&&!leadWrite&&!recordWrite&&!caseTransition&&(!routes.includes(route)||request.method!=='POST'))throw new HttpError(404,'Route unavailable');
-      const permission=comparing||exporting||reading?'business:read':'business:write';
+      if(!industryRead&&!industryConfigure&&!industryRun&&!comparing&&!exporting&&!reading&&!leadWrite&&!recordWrite&&!caseTransition&&(!routes.includes(route)||request.method!=='POST'))throw new HttpError(404,'Route unavailable');
+      const permission=industryRead||comparing||exporting||reading?'business:read':'business:write';
       if(!principal.scopes?.includes(permission)||!principal.productRights?.includes('ai-staff'))throw new HttpError(403,'Permission denied');
       const workspace=await resolveWorkspace(principal);
       if(workspace.tenantId!==principal.tenantId)throw new HttpError(403,'Tenant denied');
+      if(industryRead){if(segments[1]==='packs')return respond(200,{items:workspace.industryPacks()});try{if(segments.length===2)return respond(200,{items:workspace.list('industry.configuration',principal.tenantId)});const config=workspace.read(segments[2],principal.tenantId);if(config.kind!=='industry.configuration')throw Error('kind mismatch');return respond(200,config);}catch{throw new HttpError(404,'Configuration unavailable');}}
       if(comparing){
         const query=new URL(request.url).searchParams;const baselineId=query.get('baselineId'),currentId=query.get('currentId');if(!baselineId||!currentId||query.getAll('baselineId').length!==1||query.getAll('currentId').length!==1)throw new HttpError(400,'Baseline and current IDs required');
         if(typeof resolveRecordSource!=='function')throw new HttpError(403,'Record source denied');
@@ -73,6 +77,8 @@ export function createBusinessHttpHandler({authenticate,resolveWorkspace,resolve
       const source=await resolveSource(principal,body.sourceId,{operation:route,contentHash});
       if(source?.authorized!==true||source.id!==body.sourceId||source.contentHash!==contentHash||(source.tenantId&&source.tenantId!==principal.tenantId))throw new HttpError(403,'Source denied');
       let recordSource;
+      if(industryRun){let config;try{config=workspace.read(segments[2],principal.tenantId);if(config.kind!=='industry.configuration')throw Error('kind mismatch');}catch{throw new HttpError(404,'Configuration unavailable');}if(body.input?.configurationId!==config.id||body.input?.configurationRevision!==config.revision)throw new HttpError(409,'Configuration changed; reload and retry');if(typeof resolveRecordSource!=='function')throw new HttpError(403,'Record source denied');recordSource=await resolveRecordSource(principal,{id:config.source.id,revision:config.source.revision});if(recordSource?.authorized!==true||recordSource.id!==config.source.id||recordSource.revision!==config.source.revision||(recordSource.tenantId&&recordSource.tenantId!==principal.tenantId))throw new HttpError(403,'Record source denied');}
+
       if(caseTransition||recordWrite||(leadWrite&&segments.length===3)){
         let existing;try{existing=(caseTransition||recordWrite)?workspace.read(segments[1],principal.tenantId):workspace.lead(segments[1],principal.tenantId);}catch{throw new HttpError(404,'Record unavailable');}
         if((caseTransition||(recordWrite&&segments[0]==='support'))&&typeof resolveRecordSource!=='function')throw new HttpError(403,'Record source denied');
@@ -84,7 +90,9 @@ export function createBusinessHttpHandler({authenticate,resolveWorkspace,resolve
         const member=await resolveMember(principal,memberId);if(member?.active!==true||member.id!==memberId||member.tenantId!==principal.tenantId)throw new HttpError(403,'Current workspace member required');
       }
       let result;
-      if(caseTransition){try{result=workspace.transitionSupport(source,segments[1],body.input,segments[2],recordSource);}catch(error){if(/stale version/.test(error.message))throw new HttpError(409,'Record changed; reload and retry');if(/source denied/i.test(error.message))throw new HttpError(403,'Record source denied');if(/transition/.test(error.message))throw new HttpError(409,'Case transition unavailable');throw error;}}
+      if(industryConfigure)result=workspace.configureIndustry(source,segments[2],body.input);
+      else if(industryRun)result=workspace.runIndustry(source,segments[2],body.input,recordSource);
+      else if(caseTransition){try{result=workspace.transitionSupport(source,segments[1],body.input,segments[2],recordSource);}catch(error){if(/stale version/.test(error.message))throw new HttpError(409,'Record changed; reload and retry');if(/source denied/i.test(error.message))throw new HttpError(403,'Record source denied');if(/transition/.test(error.message))throw new HttpError(409,'Case transition unavailable');throw error;}}
       else if(recordWrite){try{result=workspace.updateRecord(source,segments[1],body.input?.expectedRevision,body.input?.changes,resourceKinds[segments[0]],recordSource);}catch(error){if(/stale version/.test(error.message))throw new HttpError(409,'Record changed; reload and retry');if(/source denied/i.test(error.message))throw new HttpError(403,'Record source denied');throw error;}}
       else if(leadWrite){try{result=segments.length===1?workspace.createLead(source,body.input):workspace.updateLead(source,segments[1],body.input?.expectedRevision,segments[2]==='archive'?{archived:true}:body.input?.changes,recordSource);}catch(error){if(/stale version/.test(error.message))throw new HttpError(409,'Lead changed; reload and retry');if(/source denied/i.test(error.message))throw new HttpError(403,'Lead source denied');throw error;}}
       else if(route==='leads/import')result=workspace.importLeads(source,leadCsv(body.csv));
