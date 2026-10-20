@@ -32,3 +32,33 @@ test('organization/session change during permission denies provider transmission
 test('cancel during initial session verification cannot restart capture after authorization resolves',async()=>{
  let resolveIdentity,captured=0;const verification=new Promise(resolve=>resolveIdentity=resolve);const f=setup({verify:()=>verification,getUserMedia:async()=>{captured++;throw Error('late capture');}});const starting=f.client.start({voiceSessionId:voice,revision:1,consent:true});await new Promise(resolve=>setTimeout(resolve,0));await f.client.cancel();resolveIdentity(identity);await starting;assert.equal(captured,0);assert.equal(f.calls(),0);
 });
+
+test('actual client streams PCM input, plays captions/audio, interrupts output and closes capture',async()=>{
+ let output,port,stops=0,trackStops=0;const calls=[],captions=[],states=[];
+ class Context{
+  constructor(){this.sampleRate=48000;this.currentTime=0;this.destination={};this.audioWorklet={addModule:async()=>{}};}
+  async resume(){}async close(){}
+  createMediaStreamSource(){return {connect(){},disconnect(){}};}
+  createGain(){return {gain:{value:1},connect(){},disconnect(){}};}
+  createBuffer(channels,length,sampleRate){return {duration:length/sampleRate,getChannelData:()=>new Float32Array(length)};}
+  createBufferSource(){return {connect(){},disconnect(){},start(){},stop(){stops++;}};}
+ }
+ class Worklet{constructor(){this.port=port={onmessage:null};}connect(){}disconnect(){}}
+ const send=event=>output.enqueue(new TextEncoder().encode('data: '+JSON.stringify(event)+'\n\n'));
+ const fetchImpl=async(url,options)=>{
+  calls.push({url,options});
+  if(url.endsWith('/stream'))return new Response(new ReadableStream({start(c){output=c;options.signal.addEventListener('abort',()=>{try{c.close();}catch{}},{once:true});send({type:'ready',stream_id:voice,format:'pcm16-16000-mono'});}}),{headers:{'content-type':'text/event-stream'}});
+  if(url.endsWith('/interrupt'))send({type:'interrupted',turn:1});
+  return Response.json({data:{accepted:true}});
+ };
+ const client=createLiveVoiceClient({origin:'https://api.example',current:()=>identity,verify:async()=>identity,fetchImpl,AudioContextCtor:Context,AudioWorkletNodeCtor:Worklet,getUserMedia:async()=>({getTracks:()=>[{stop(){trackStops++;}}]}),onCaption:text=>captions.push(text),onState:state=>states.push(state)});
+ try{
+  await client.start({voiceSessionId:voice,revision:1,consent:true});assert.equal(states.at(-1),'listening');
+  port.onmessage({data:new Float32Array(19200).fill(0.25)});await new Promise(resolve=>setTimeout(resolve,0));const audio=calls.find(call=>call.url.endsWith('/audio'));assert.equal(audio.options.body.byteLength,12800);assert.equal(audio.options.headers['content-type'],'audio/pcm');assert.equal(audio.options.credentials,'include');
+  send({type:'caption-delta',turn:0,text:'Review invoice',review_required:true});send({type:'audio',turn:0,audio_base64:'AQACAA==',format:'pcm16-16000-mono'});await new Promise(resolve=>setTimeout(resolve,0));assert.deepEqual(captions,['Review invoice']);
+  await client.interrupt();await new Promise(resolve=>setTimeout(resolve,0));assert.equal(stops,1);
+  send({type:'caption-delta',turn:0,text:'stale'});send({type:'caption-delta',turn:1,text:'New turn'});await new Promise(resolve=>setTimeout(resolve,0));assert.deepEqual(captions,['Review invoice','New turn']);
+  await client.finishInput();assert.equal(states.at(-1),'receiving');assert.ok(calls.some(call=>call.url.endsWith('/finish')));
+ }finally{await client.cancel();}
+ assert.ok(trackStops>=1);assert.equal(port.onmessage,null);assert.ok(calls.some(call=>call.url.endsWith('/cancel')));
+});
