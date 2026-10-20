@@ -1,12 +1,15 @@
 import {createHash,randomUUID} from 'node:crypto';
 const canonical=v=>Array.isArray(v)?v.map(canonical):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).filter(k=>k!=='evidence').sort().map(k=>[k,canonical(v[k])])):v;
 export const releaseDigest=release=>createHash('sha256').update(JSON.stringify(canonical(release))).digest('hex');
+const exactCanonical=v=>Array.isArray(v)?v.map(exactCanonical):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,exactCanonical(v[k])])):v;
+export const incidentEvidenceDigest=release=>createHash('sha256').update(JSON.stringify(exactCanonical(release))).digest('hex');
+const proofReleaseDigest=(kind,release)=>kind.startsWith('incident-')?incidentEvidenceDigest(release):releaseDigest(release);
 /** Server-only verifier. Never expose record through customer or admin JSON endpoints. */
 export function createEvidenceRegistry({db,authenticateVerifier,now=()=>new Date()}){
  if(!db?.query||typeof authenticateVerifier!=='function')throw Error('Trusted verifier required');
  return {
-  async record({verifierCredential,kind,releaseId,release,proofDigest,passed,expiresAt}){const verifier=await authenticateVerifier(verifierCredential);if(!verifier?.id||verifier.trusted!==true)throw Error('Trusted verifier authentication required');if(!/^[a-f0-9]{64}$/.test(proofDigest)||!Number.isFinite(Date.parse(expiresAt))||Date.parse(expiresAt)<=now().getTime()||typeof passed!=='boolean')throw Error('Invalid evidence');const id=randomUUID();await db.query('INSERT INTO botsteam_admin.evidence(id,kind,release_id,release_digest,proof_digest,passed,verifier_id,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',[id,kind,releaseId,releaseDigest(release),proofDigest,passed,verifier.id,expiresAt]);return {id};},
-  async verify({kind,id,release,evidence,actor}){if(!Array.isArray(evidence)||!evidence.length)return false;for(const e of evidence){if(typeof e.id!=='string')return false;const r=(await db.query('SELECT * FROM botsteam_admin.evidence WHERE id=$1',[e.id])).rows[0];if(!r||!r.passed||r.kind!==kind||r.release_id!==id||r.release_digest!==releaseDigest(release)||r.verifier_id===actor.userId||new Date(r.expires_at)<=now())return false;}return true;}
+  async record({verifierCredential,kind,releaseId,release,proofDigest,passed,expiresAt}){const verifier=await authenticateVerifier(verifierCredential);if(!verifier?.id||verifier.trusted!==true)throw Error('Trusted verifier authentication required');if(!/^[a-f0-9]{64}$/.test(proofDigest)||!Number.isFinite(Date.parse(expiresAt))||Date.parse(expiresAt)<=now().getTime()||typeof passed!=='boolean')throw Error('Invalid evidence');const id=randomUUID();await db.query('INSERT INTO botsteam_admin.evidence(id,kind,release_id,release_digest,proof_digest,passed,verifier_id,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',[id,kind,releaseId,proofReleaseDigest(kind,release),proofDigest,passed,verifier.id,expiresAt]);return {id};},
+  async verify({kind,id,release,evidence,actor,independentOf=[],client=db}){if(!Array.isArray(evidence)||!evidence.length)return false;for(const e of evidence){if(typeof e.id!=='string')return false;const r=(await client.query('SELECT * FROM botsteam_admin.evidence WHERE id=$1',[e.id])).rows[0];if(!r||!r.passed||r.kind!==kind||r.release_id!==id||r.release_digest!==proofReleaseDigest(kind,release)||r.verifier_id===actor.userId||independentOf.includes(r.verifier_id)||new Date(r.expires_at)<=now())return false;}return true;}
  };
 }
 /** Read on EVERY gateway/staff dispatch. Failure must propagate and deny dispatch. */

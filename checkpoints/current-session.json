@@ -2,9 +2,9 @@
   "schema": 1,
   "project": "BotsTeam 2.0",
   "phase": "A_FUNCTIONAL_IMPLEMENTATION_IN_PROGRESS",
-  "recorded_at": "2026-10-20T09:31:29.254438+00:00",
-  "canonical_base": "0a33b2208fe9b79afe5bc931d47afe144d50af94",
-  "local_source_head": "0854231110eba1ce366ae7717c88cb78099d9b7b",
+  "recorded_at": "2026-10-20T09:39:29.325727+00:00",
+  "canonical_base": "73bd85fbe384b4980d6e80e4b15fd4166b3e3398",
+  "local_source_head": "b0c5b9779fb5f71952e41f150c2701bda9408df1",
   "full_product_complete": false,
   "full_modules_acceptance_verified": 0,
   "scope": {
@@ -61,7 +61,16 @@
     "versioned connection health/refresh with transaction-free SDK/vault and current-authority CAS",
     "current reviewed SQL staff task/routine policy composition wired into worker runtime",
     "official Tauri notification bridge and tenant/recipient current notification detail/ack API",
-    "source-bound participant availability scheduling and revision-recomputed calendar conflicts"
+    "source-bound participant availability scheduling and revision-recomputed calendar conflicts",
+    "typed incident severity/impact and transactional containment with exact independent recovery/resume proofs and postmortem",
+    "customer publication queue controls and cancellable bounded journal worker host",
+    "typed office availability/busy calendar scheduling and immutable proposal lineage",
+    "typed current connection health/reconnect UI and sanitized revision-bound SQL read model",
+    "typed Work Center status/evidence/immutable history and safe queued cancellation with relay race guard",
+    "typed business context explicit fact confirmation and saved source provenance",
+    "read-only customer billing screen with honest lifecycle limitations",
+    "injected official voice transcription and bounded streaming voice transport with captions/interruption, no live provider configured",
+    "backpressured HTTP response streaming with disconnect cancellation"
   ],
   "targeted_diagnostics_passed": [
     "official TOTP and recovery code single-use database flow",
@@ -76,9 +85,8 @@
   ],
   "phase_b_comprehensive_campaign": "NOT_STARTED_PENDING_FUNCTIONAL_FREEZE",
   "pending_current_work": [
-    "Phase A remaining functional coding; comprehensive Phase B not started",
-    "Live provider/vault/storage/device evidence remains pending",
-    "Active worktree incident UI is not included in this checkpoint batch"
+    "Full Phase A functional scope incomplete; Phase B comprehensive campaign not started",
+    "Approved external provider/vault/storage/device proof remains pending"
   ],
   "blocked_evidence": [
     "live provider/marketplace credentials and authorized integration proofs",
@@ -91,10 +99,14 @@
   "continuity": "GitHub main is canonical. Fetch latest main before resuming, preserve newer remote changes, verify source hashes. No background or unattended continuation is running.",
   "latest_targeted_diagnostics": {
     "status": "passed",
-    "integrated_business_publication_lifecycle_staff_native": 65,
-    "worker_notification": 3,
-    "queue_workspace_router": 15,
-    "scope": "Phase A targeted only; no comprehensive acceptance claim"
+    "incidents_context_connections_work_ui": 10,
+    "voice_task_context": 11,
+    "publication_host": 5,
+    "sdk_voice_incidents": 11,
+    "billing_application_httpstream": 4,
+    "migration_registration_idempotency": "passed",
+    "web_build": "passed before final task/context mount; targeted compilation follows",
+    "scope": "Phase A diagnostics, not comprehensive acceptance"
   },
   "recovery": {
     "source": "latest canonical GitHub 0e6d980",
@@ -107,21 +119,23 @@
     "native_vite": "passed in native worktree; actual platform/device proof pending"
   },
   "active_engineering_workstreams": [
-    "publication customer queue UI",
-    "office calendar UI",
-    "MCP composition",
-    "staff worker composition",
-    "native voice transport",
-    "incident lifecycle and typed Admin UI"
+    "durable billing change requests",
+    "authenticated streaming voice HTTP route",
+    "typed Admin registry editor",
+    "task control router diagnostic"
   ],
   "next_tasks": [
     {
       "id": "INTEGRATE-ACTIVE",
-      "task": "Integrate active incident lifecycle/UI, publication queue customer UI, office calendar controls and injected voice transport; run affected builds/diagnostics."
+      "task": "Mount authenticated voice SSE and billing change request routes/migration; mount Admin registry screen; integrate task router diagnostic."
+    },
+    {
+      "id": "VOICE-CLIENT",
+      "task": "Implement client realtime PCM/caption/interrupt path against actual authorized stream endpoints; live provider/device evidence remains pending."
     },
     {
       "id": "REMAINING-SCOPE",
-      "task": "Continue remaining approved 96-module functional gaps; functional code freeze not reached."
+      "task": "Continue all remaining approved 96-module coding; no functional freeze reached."
     }
   ],
   "worker_blocker": null,

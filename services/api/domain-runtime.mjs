@@ -1,3 +1,4 @@
+import {createTaskControlsHandler,taskControlsMigration} from '../../packages/ai/task-controls.mjs';
 import {createVoiceAudioStore} from '../../packages/ai/voice-audio.mjs';
 import {observabilityMigration} from '../../packages/observability/index.mjs';
 import {readFile} from 'node:fs/promises';
@@ -26,7 +27,7 @@ export async function migrateDomains(db){
  const database=transactionalDatabase(db);
  await db.query('CREATE TABLE IF NOT EXISTS bt_domain_migrations(name text PRIMARY KEY,digest text NOT NULL,applied_at timestamptz NOT NULL DEFAULT now())');
  const file=async path=>readFile(new URL('../../'+path,import.meta.url),'utf8');
- const migrations=[['trust-001',await file('packages/data/migrations/001_trust.sql')],['trust-002',await file('packages/data/migrations/002_membership_guards.sql')],['billing-001',await file('packages/billing/001_billing.sql')],['billing-002',await file('packages/billing/002_checkout.sql')],['billing-003',billingLifecycleMigration],['platform-001',platformMigration],['platform-002',platformAccountMigration],['personal-data-001',dataControlMigration],['export-retention-001',await file('packages/platform/004_export_retention.sql')],['export-materialization-001',await file('packages/platform/005_export_materialization.sql')],['integrations-001',integrationMigration],['oauth-grants-001',oauthGrantMigration],['connection-slots-001',connectionSlotsMigration],['mcp-read-metering-001',await file('packages/integration-control/005_read_metering.sql')],['connection-lifecycle-001',connectionLifecycleMigration],['staff-001',staffMigration],['memory-versioning-001',memoryVersioningMigration],['observability-001',observabilityMigration],['workforce-001',workforceMigration],['workforce-002',await file('packages/ai/002_workforce_execution.sql')],['workforce-dispatch-001',await file('packages/ai/003_workforce_dispatch.sql')],['voice-001',voiceMigration],['voice-audio-001',await file('packages/ai/voice-audio.sql')],['brief-001',briefMigration],['routine-observation-context-001',await file('packages/ai/routine-observation-context.sql')],['control-001',controlMigration],['worker-approvals-001',workerApprovalsMigration]];
+ const migrations=[['trust-001',await file('packages/data/migrations/001_trust.sql')],['trust-002',await file('packages/data/migrations/002_membership_guards.sql')],['billing-001',await file('packages/billing/001_billing.sql')],['billing-002',await file('packages/billing/002_checkout.sql')],['billing-003',billingLifecycleMigration],['platform-001',platformMigration],['platform-002',platformAccountMigration],['personal-data-001',dataControlMigration],['export-retention-001',await file('packages/platform/004_export_retention.sql')],['export-materialization-001',await file('packages/platform/005_export_materialization.sql')],['integrations-001',integrationMigration],['oauth-grants-001',oauthGrantMigration],['connection-slots-001',connectionSlotsMigration],['mcp-read-metering-001',await file('packages/integration-control/005_read_metering.sql')],['connection-lifecycle-001',connectionLifecycleMigration],['staff-001',staffMigration],['memory-versioning-001',memoryVersioningMigration],['observability-001',observabilityMigration],['workforce-001',workforceMigration],['workforce-002',await file('packages/ai/002_workforce_execution.sql')],['workforce-dispatch-001',await file('packages/ai/003_workforce_dispatch.sql')],['voice-001',voiceMigration],['voice-audio-001',await file('packages/ai/voice-audio.sql')],['brief-001',briefMigration],['routine-observation-context-001',await file('packages/ai/routine-observation-context.sql')],['control-001',controlMigration],['worker-approvals-001',workerApprovalsMigration],['task-controls-001',taskControlsMigration]];
  for(const name of ['001_commerce','002_telegram','003_albums','004_album_duplicates','005_quarantine'])migrations.push(['commerce-'+name,await file('packages/commerce/migrations/'+name+'.sql')]);
  migrations.push(['commerce-workspace',workspaceMigration],['commerce-queue',publicationQueueMigration]);
  for(const [name,sql] of migrations)await database.transaction(async tx=>{
@@ -107,7 +108,8 @@ export function createDomainRouter({db,resolveSession,resolveInviteIdentity,auth
    if(['owner','admin'].includes(membership?.role))p.scopes.push('business:pii');
    if(['threads','memory','insights','routines','voice','staff'].includes(kind)&&!p.product_rights.includes('ai-staff'))throw error(403,'AI_STAFF_REQUIRED');
    const scoped=scopedDatabase(tx);let handler;
-   if(['team','context','settings','notifications','search','support','account'].includes(kind))handler=createPlatformHandler({db:scoped,resolvePrincipal,auth,allowedOrigins});
+   if(kind==='work-center')handler=createTaskControlsHandler({db:scoped,resolvePrincipal});
+   else if(['team','context','settings','notifications','search','support','account'].includes(kind))handler=createPlatformHandler({db:scoped,resolvePrincipal,auth,allowedOrigins});
    else if(['integrations','connections','clients','tools','activity','connection-tests'].includes(kind))handler=createIntegrationHandler({db:scoped,resolvePrincipal,registry:registry,bindVerifiedSlot,allowedReturnOrigins:allowedOrigins});
    else if(['threads','memory','insights','routines'].includes(kind))handler=createStaffHandler({db:scoped,resolvePrincipal});
    else if(kind==='staff')handler=createStaffManagementHandler({...workforceOptions,db:scoped,resolvePrincipal});
@@ -135,4 +137,24 @@ export async function toFetchRequest(req,origin,maxBytes){
  if(!['GET','HEAD'].includes(req.method)){const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>maxBytes)throw Object.assign(Error('Request too large'),{status:413});chunks.push(chunk);}options.body=Buffer.concat(chunks);}
  return new Request(new URL(req.url,origin),options);
 }
-export async function sendFetchResponse(response,res){const cookies=response.headers.getSetCookie();if(cookies.length)res.setHeader('set-cookie',cookies);res.writeHead(response.status,{...Object.fromEntries([...response.headers].filter(([key])=>key!=='set-cookie')),'cache-control':'no-store','x-content-type-options':'nosniff'});res.end(Buffer.from(await response.arrayBuffer()));}
+export async function sendFetchResponse(response,res){
+ const cookies=response.headers.getSetCookie();if(cookies.length)res.setHeader('set-cookie',cookies);
+ res.writeHead(response.status,{...Object.fromEntries([...response.headers].filter(([key])=>key!=='set-cookie')),'cache-control':'no-store','x-content-type-options':'nosniff'});
+ if(!response.body){res.end();return;}
+ const reader=response.body.getReader();let disconnected=false;
+ const close=()=>{disconnected=true;reader.cancel('Client disconnected').catch(()=>{});};
+ res.once('close',close);
+ try{
+  res.flushHeaders?.();
+  while(!disconnected){const {done,value}=await reader.read();if(done)break;if(disconnected)break;
+   if(!res.write(Buffer.from(value)))await new Promise((resolve,reject)=>{
+    const cleanup=()=>{res.off('drain',drain);res.off('close',closed);res.off('error',error);};
+    const drain=()=>{cleanup();resolve();},closed=()=>{cleanup();resolve();},error=e=>{cleanup();reject(e);};
+    res.once('drain',drain);res.once('close',closed);res.once('error',error);
+    if(res.destroyed)closed();
+   });
+  }
+  if(!disconnected)res.end();
+ }catch(e){await reader.cancel('Response failed').catch(()=>{});if(!res.destroyed)res.destroy(e);}
+ finally{res.off('close',close);reader.releaseLock();}
+}
