@@ -13,6 +13,7 @@ test('trusted evaluation persists exact immutable version and derives verdict wi
   const evaluation=input();await assert.rejects(api.record({verifierCredential:'untrusted',evaluation}),/TRUSTED/);
   await assert.rejects(api.record({verifierCredential:'trusted',evaluation:{...evaluation,evidenceLevel:'authorized-production-passed'}}),/LEVEL_DENIED/);
   await assert.rejects(api.record({verifierCredential:'trusted',evaluation:{...evaluation,passed:true}}),/INVALID_EVALUATION/);
+  await assert.rejects(api.record({verifierCredential:'trusted',evaluation:{...evaluation,moduleIds:['C14','A99']}}),/LINEAGE/);
   const row=await api.record({verifierCredential:'trusted',evaluation});assert.equal(row.verdict,'passed');assert.equal(row.quality_score_bps,9500);assert.equal(row.evidence_level,'fixture-passed');assert.equal(row.release_digest,target.releaseDigest);
   assert.equal((await api.record({verifierCredential:'trusted',evaluation})).id,row.id);
   await assert.rejects(api.record({verifierCredential:'trusted',evaluation:{...evaluation,cases:[{id:'grounding-1',qualityScoreBps:1,safetyPassed:false}]}}),/REQUEST_CONFLICT/);

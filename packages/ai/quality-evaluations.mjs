@@ -3,6 +3,8 @@ import {readFileSync} from 'node:fs';
 import {transactionalDatabase} from '../../services/api/transaction.mjs';
 export const qualityEvaluationsMigration=readFileSync(new URL('./quality-evaluations.sql',import.meta.url),'utf8');
 const kinds=new Set(['provider','model','template','tool']);
+const moduleCounts={A:9,B:11,C:16,D:16,E:10,F:8,G:8,H:12,I:6};
+const moduleId=v=>typeof v==='string'&&/^[A-I][0-9]{2}$/.test(v)&&Number(v.slice(1))>=1&&Number(v.slice(1))<=moduleCounts[v[0]];
 const levels=new Set(['fixture-passed','sandbox-passed','authorized-production-passed']);
 const ref=v=>typeof v==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:@/-]{0,159}$/.test(v);
 const hash=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
