@@ -1,0 +1,15 @@
+import React,{useEffect,useRef,useState} from 'react';
+import {api,apiOrigin} from './api.js';
+import {createLiveVoiceClient} from './live-voice-client.mjs';
+export default function LiveVoice({organization,thread,verify,current}){
+ const [consent,setConsent]=useState(false),[state,setState]=useState('idle'),[caption,setCaption]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ const client=useRef(null),epoch=useRef(0);
+ useEffect(()=>{
+  client.current=createLiveVoiceClient({origin:apiOrigin(),verify,current,onState:setState,onCaption:text=>setCaption(value=>(value+text).slice(-10000)),onError:setError});
+  const hidden=()=>{if(document.visibilityState!=='visible'){epoch.current++;void client.current.cancel();setConsent(false);}};
+  document.addEventListener('visibilitychange',hidden);
+  return()=>{epoch.current++;document.removeEventListener('visibilitychange',hidden);void client.current.cancel();client.current=null;};
+ },[organization,thread.id]);
+ async function run(work){setBusy(true);setError('');const version=epoch.current;try{await work(version);}catch(e){if(version===epoch.current)setError(e.message||'Live voice unavailable.');}finally{if(version===epoch.current)setBusy(false);}}
+ return <section aria-label="Live voice"><h3>Live voice</h3><p>Microphone audio streams only after consent. Captions are unreviewed. Live voice does not create messages, approvals or executable tasks.</p><label><input type="checkbox" checked={consent} disabled={busy||!['idle','stopped'].includes(state)} onChange={event=>setConsent(event.target.checked)}/>I consent to streaming microphone audio to the configured authorized voice provider and playing its response on this device.</label><button disabled={!consent||busy||!['idle','stopped'].includes(state)} onClick={()=>run(async version=>{setCaption('');const identity=await verify(organization);if(version!==epoch.current)return;const saved=(await api('/api/v1/voice',{method:'POST',organization:identity.organization_id,body:{thread_id:thread.id,microphone_consent:true}})).data;if(version!==epoch.current)return;await client.current.start({voiceSessionId:saved.id,revision:saved.revision,consent});})}>Start live microphone</button><button disabled={busy||state!=='listening'} onClick={()=>run(()=>client.current.finishInput())}>Finish speaking</button><button disabled={busy||!['listening','receiving'].includes(state)} onClick={()=>run(()=>client.current.interrupt())}>Interrupt response</button><button disabled={state==='idle'} onClick={()=>{epoch.current++;setBusy(false);setConsent(false);void client.current?.cancel();}}>Stop live voice</button><p role="status">Live transport: {state}</p><h4>Unreviewed live captions</h4><p aria-live="polite">{caption||'No captions received.'}</p>{error&&<p role="alert">{error}</p>}<p>Provider availability, measured usage and real Windows/Android microphone/playback require separate verification. Use the voice draft workflow below to review exact text before creating a guarded task.</p></section>;
+}
