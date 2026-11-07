@@ -1,7 +1,7 @@
 # Private Autonomous Commerce OS — Product & Engineering Specification
 
 **Status:** Proposal; not production-ready. **Owner:** Internal business only. **Created:** 2026-11-07.  
-**Parent system:** BotsTeam 2.0. **Business model:** Our own dropshipping profits, NOT subscription/SaaS resale.
+**Parent system:** BotsTeam 2.0. **Business model:** Our own dropshipping profits, NOT subscription/SaaS resale. **Store strategy:** FIRST-PARTY CUSTOM COMMERCE ONLY — Shopify, WooCommerce, AutoDS and similar hosted/plug-in store platforms are explicitly excluded.
 
 ## 1. Mission and success criteria
 Build a private, AI-operated multi-brand, multi-market dropshipping business. One owner sets business objectives, risk limits, account authorizations, market restrictions and budgets. Specialist agents research products, vet suppliers, generate and deploy stores, create truthful marketing assets (including video), improve SEO, coordinate ads, route paid orders, support customers, reconcile financials and continuously optimize verified contribution profit. The system must demonstrate actions with evidence, not merely produce recommendations.
@@ -14,10 +14,12 @@ Build a private, AI-operated multi-brand, multi-market dropshipping business. On
 - **Control plane:** private owner dashboard; per-store configuration and target; approvals and entitlements; supplier/account secrets via managed vault; permission-scoped action adapters; audit events.
 - **Event bus + workflow runtime:** Temporal or compatible durable worker orchestration, queues, retries, idempotency keys, dead-letter queue and compensation steps.
 - **Agent brain:** one owner/orchestrator agent + specialized agents; tool outputs treated as untrusted; typed plans, policy checks, evidence storage, action ledger and verified postconditions.
-- **Store layer:** prefer code-owned Next.js storefronts built from reusable templates; separate store configuration for brand, locale, catalog, checkout provider, analytics and feature flags. Integrate a managed commerce backend or Shopify/WooCommerce as an optional backend; do not reimplement credit-card storage.
+- **Store layer:** build our own Next.js storefront rendering system from reusable brand templates and a fully owned, versioned Store Configuration API. Every store gets separate domain, brand, locale, catalog, theme tokens, shipping policies, tracking settings and feature flags. No Shopify, WooCommerce, AutoDS, white-label storefront engine or managed commerce backend.
+- **First-party commerce core:** implement our own product/catalog/variant management, inventory projections, price/discount rules, carts, checkout session orchestration, merchant-order state machine, returns/refund rules, delivery notifications, customer accounts, analytics event collection and owner dashboard. Use standard open-source infrastructure and libraries without relying on another ecommerce *platform*.
+- **Payment processing boundary:** integrate regulated payment service providers (for example Razorpay/Stripe subject to merchant approval) for PCI-sensitive payment collection; our backend initiates payment sessions, validates HMAC/signatures and PSP state server-side and consumes authenticated webhooks. Never store raw card data or accept browser-reported success as payment verification.
 - **Commerce database:** PostgreSQL: stores, brands, categories, supplier_accounts, supplier_products, offers, product_variants, inventory_snapshots, landed_costs, orders, fulfillments, refunds, campaigns, assets, experiments, action_ledger, risk_policies, integration_credentials_refs and KPI snapshots. Strict store separation.
 - **Storage:** durable private object storage for approved product photography and generated creative; provenance, rights and product-claim metadata.
-- **Connectors:** supplier API/adapters, shipping, payment webhooks, analytics, email, AI image/video and ads; require live official API documentation and verified credentials before activating.
+- **External service connectors (not store platforms):** direct CJdropshipping official API (catalog, stock, cost, order creation, balance payment, tracking), shipping/carriers where available, licensed payment processor webhooks, analytics, email, AI image/video and ads. Only live-authorized credentials; use CJ sandbox first. Other owner-supplied suppliers require verified official API or permitted automation; prohibit bypassing rate limits, CAPTCHAs and account restrictions.
 - **Ops:** GitHub branches + CI, preview deploy, synthetic tests, performance and accessibility gates, canary deployment, automatic rollback, alerts, secrets rotation, backup and incident response.
 
 ## 3. Agent team / responsibilities
@@ -103,7 +105,7 @@ An action record carries actor, store, preconditions, source provenance, cost es
 ## 8. Staged delivery / acceptance
 **Stage 0 — Verify foundations:** current BotsTeam repo audit; working auth, policy engine, event workers, tests, secrets, staging deploy; reliable data fixture. No production claim from fixture-only tests.
 
-**Stage 1 — One-store MVP:** Next.js theme; product catalog; supplier API sandbox; simulated checkout; webhooks, order state machine, product pricing calculator; SEO/creative draft; approval dashboard; test-order reconciliation. Pass 100 simulated orders with no duplicate supplier orders and verified rollback.
+**Stage 1 — One-store MVP:** First-party storefront and multi-tenant commerce core (catalog, cart, checkout-session and orders) from our own code; CJ sandbox supplier adapter; payment-provider test mode; verified signed webhooks, order state machine, price/freight quote, SEO and creative drafts, approval dashboard and test-order reconciliation. Pass 100 simulated orders with no duplicate supplier orders, no false-paid orders and verified rollback.
 
 **Stage 2 — First production store:** payment gateway approval, registered seller/business pages, authorized supplier, confirmed shipping/returns, real test checkout; narrow bounded auto fulfillment, refund escalations and logs. Run security + operational review.
 
@@ -119,8 +121,8 @@ Acceptance requires **working provider calls, safe writes, verified order state,
 1. Audit current source and tests; do not treat 96 planned BotsTeam modules as production-complete.
 2. Implement the typed Store/Brand/SupplierOffer/ProfitLedger schemas with isolated access.
 3. Define ActionPolicy engine, irreversible-action restrictions and audit ledger.
-4. Implement provider interfaces and sandbox adapters for ecommerce, fulfillment, payments, analytics and media.
-5. Build a single Next.js code-owned pilot store and CI/preview/rollback pipeline.
+4. Implement first-party commerce APIs and sandbox adapters for supplier fulfillment, licensed PSPs, analytics and media. No third-party ecommerce backend.
+5. Build a single fully custom Next.js storefront on our own catalog/cart/checkout/order APIs and CI/preview/rollback pipeline.
 6. Build signed event ingestion and idempotent paid-order fulfillment orchestration.
 7. Build product discovery + supplier validation + margin checks; forbid unsourced claims.
 8. Add AI coding assistant flow for narrowly scoped storefront changes with tests.
@@ -135,3 +137,50 @@ Acceptance requires **working provider calls, safe writes, verified order state,
 
 ## 11. Current project reality
 BotsTeam main README (checked 2026-11-07) describes a **non-production** implementation with durable development task/approval plumbing; external provider and production readiness gates remain open. This document is the target architecture and does **not** claim feature implementation, deployed stores, connected suppliers, existing payments or real revenue.
+
+## 12. First-party commerce specification — mandatory constraint (2026-11-07)
+
+The owner explicitly rejected Shopify, WooCommerce and similar platform dependencies. This is **not** a subscription-store business. Product management, site creation, customer purchase journey and operations must run on BotsTeam-owned application code. Infrastructure libraries/frameworks, licensed PSPs and suppliers are allowed.
+
+### 12.1 Runtime boundaries
+- **Storefront UI:** Next.js storefront router and server components; multi-store request routing maps verified domain -> tenant/store ID; ISR/cache invalidation per store.
+- **Commerce API:** Node.js TypeScript service or modular monolith: `/api/v1/catalog`, `/api/v1/carts`, `/api/v1/checkout-sessions`, `/api/v1/orders`, `/api/v1/returns`, `/api/v1/fulfillment`, `/api/v1/stores`, `/api/v1/themes`, `/api/v1/experiments`, `/api/v1/owner`; Zod validation and explicit per-store RBAC.
+- **Data:** PostgreSQL transactions; encrypted PII, store_id FKs, server-owned prices; atomic stock/price snapshots; cart and checkout revision numbers; payment ledger with unique provider references.
+- **Payment provider:** payments verified from PSP API + signed webhook with idempotent update, not by thank-you page or a client token. Website checkout is our own UX; sensitive card entry can be hosted/secure-field by PSP.
+- **Suppliers:** CJ first with API key/token, product/variant data, fresh freight quote, sandbox order creation, payment using pre-funded authorized CJ balance, tracking and disputes. Later add authorized supplier adapters with identical typed interface.
+- **Operations:** safe AI-editable themes/components/pages; separate protected commerce/payment/identity core; staged Git/CI deployment, canary, rollback, performance/SEO/accessibility checks.
+
+### 12.2 Domain entities
+`Brand, Store, Domain, Page, ThemeVersion, Supplier, SupplierProduct, Product, Variant, PriceQuote, StockSnapshot, Cart, CartItem, CheckoutSession, Customer, CustomerAddress, MerchantOrder, MerchantOrderLine, PaymentIntent, PaymentEvent, SupplierPurchase, Fulfillment, TrackingEvent, ReturnRequest, Refund, ProfitLedgerEntry, Experiment, CreativeAsset, Deployment, AgentAction, AuditEvent, OwnerPolicy`.
+
+All externally provided order/payment/tracking references must be unique per provider and merchant. Tenant isolation covers data, media, secrets and cache.
+
+### 12.3 Payment-to-supplier state machine
+`CART -> CHECKOUT_CREATED -> PSP_PAYMENT_PENDING -> PAYMENT_VERIFIED -> SUPPLIER_QUOTE_RECHECK -> APPROVED_FOR_PURCHASE -> SUPPLIER_ORDER_SUBMITTED -> SUPPLIER_PAYMENT_CONFIRMED -> FULFILLMENT_PENDING -> SHIPPED -> DELIVERED`.
+
+Exception branches: `PAYMENT_FAILED`, `SUPPLIER_OUT_OF_STOCK`, `PRICE_DRIFT_HOLD`, `POLICY_REVIEW`, `FULFILLMENT_FAILED`, `CUSTOMER_CANCELED`, `RETURN_REQUESTED`, `REFUNDED`. Trigger a supplier purchase exactly once using an idempotency key and reconcile provider state after timeouts instead of blindly retrying. Before release, test webhooks out of order and duplicated, partial capture/refunds, currency conversions, supplier price changes and multi-store concurrency.
+
+### 12.4 Store Factory agent
+Input: allowed niche, target market, branding strategy and owner-defined profitability requirements.
+Output: (1) custom brand/site config; (2) distinct store theme/page templates; (3) category/product taxonomy; (4) supplier-linked catalog and verified product data; (5) SEO/meta/schema; (6) payment/fulfillment/country eligibility; (7) responsive/cross-browser/accessibility test report; (8) preview deployment; (9) human review only for risk-sensitive account activation or expenditures; (10) verified production deployment under owner policy.
+
+The agent can independently adjust reversible content, templates and tested frontend code. It must not silently modify financial, authorization, PCI/security, refund-policy or personal-data protections.
+
+### 12.5 Absolute acceptance rules
+- **Zero dependency** on Shopify/WooCommerce/AutoDS store APIs at runtime.
+- No direct card-number storage. A gateway is still necessary.
+- No supplier purchases without real verified capture, fresh inventory and price and owner-authorized spend caps.
+- No generated store may impersonate a brand or invent stock, delivery promises or customer reviews.
+- Profit reports distinguish real receipts and settled costs from estimates.
+- First live store must pass payment verification, supplier payment, shipment tracking, cancellation/refund and recovery tests before auto-creating more stores.
+
+### 12.6 Initial implementation backlog
+1. Write first-party core schemas and API contracts, plus formal tenant access rules.
+2. Build customer cart + checkout-session API and payment provider test adapter.
+3. Add signed webhook ingestion and guarded paid-order transition.
+4. Build CJ sandbox adapter, fresh freight quote and authorized funded-wallet purchase flow.
+5. Implement page/theme/data-driven storefront factory.
+6. Create owner dashboard for stores, margin per order, exceptions and kill switch.
+7. Integrate product sourcing/content generator and safe self-editing frontend agent.
+8. Integrate video generation provider and creative evaluation.
+9. Test failover, reconciliation, permissions and customer support flows.
