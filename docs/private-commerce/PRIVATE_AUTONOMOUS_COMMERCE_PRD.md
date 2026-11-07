@@ -244,3 +244,83 @@ No "success" until independent postconditions confirm the product is live, the p
 - Promotion to production happens only after these plus the original payment/fulfillment readiness gates.
 
 **Interpretation of Alippo benchmark:** Their published 2026-11-05 'AI-initiated task' shows proactive drafting with explicit owner approval before publishing. Our owner wants an equivalent initiative model plus pre-authorized policy-bounded auto execution. Instagram voice UI was reported by owner but is not independently verified as generally released; do not make competitor voice-release claims a technical dependency.
+
+## 14. Enterprise-Grade Reporting and Autonomous Profit Intelligence (Owner Requirement: 2026-11-07)
+
+### 14.1 Benchmark and scope
+Target **Shopify Plus-equivalent breadth and deeper dropshipping-specific detail**, without implementing Shopify or using Shopify data dependencies. Public Shopify Plus analytics benchmark covers advanced sales, inventory, customers/cohorts, customizable dashboards and multi-store views; broader Shopify Analytics supports custom explorations, dimensions, filters and funnel reporting. All data on BotsTeam must come from our first-party events/records and authorized external provider integrations.
+
+No vanity numbers presented as profit. Each metric must specify definition, time zone, currency, observed/estimated flag, source, update latency, aggregation period, and data-quality status. Reconcile totals and preserve historical price/fee assumptions instead of applying current supplier costs to old orders.
+
+### 14.2 Owner dashboard pages
+1. **Executive Command Center:** live orders by state, net sales, contribution profit (realized vs estimated), cash held/available, unsettled payouts, ad spending, refunds, loss exposure, urgent agent findings and exception queue.
+2. **Store Portfolio:** brand/store/country/currency revenue, conversion, growth rates, contribution, CAC/ROAS/MER, customer retention, payment health, relative rankings and opportunity allocation; cross-store totals normalized by settlement date and FX.
+3. **Traffic & User Behavior:** real sessions/users, bot exclusion, geography (permitted aggregate), traffic/referrer/UTM, device/browser/OS, landing/exit pages, scroll and performance, site search queries/no-results; privacy consent-aware collection.
+4. **Conversion Funnels:** view-product -> add-to-cart -> begin-checkout -> shipping address -> shipping option -> payment attempt -> verified payment -> supplier success -> delivered; per step count, drop-off, segment and cohort.
+5. **Product / SKU Performance:** view rate, CVR, AOV, units, net sales, return/cancellation rate, COGS, landed supplier cost, dynamic shipping, fees, discounts, attributable CAC, gross profit/contribution by SKU/variant, ABC classification, stock/sell-through.
+6. **Supplier & Logistics:** provider, linked SKU, quote freshness, stock latency, order acceptance, supplier charge, supplier fulfillment failures, transit days p50/p90, on-time delivery, delivery region, disputes, loss/return cost and exception heatmaps.
+7. **Orders / Payments:** every state transition, timestamp, gateway intent, authorized/captured/refunded status, ledger entries, supplier order/payment reference, tracking, settlement/payout reconciliation; fraud/chargeback exceptions without exposing sensitive card data.
+8. **Financial & Unit Economics:** GMV vs gross/net sales vs realized payout vs contribution profit vs overhead-adjusted net profit; taxes, discount, COGS, shipping, gateway fees, FX, customs/duties, ad spend, refunds, chargeback losses, reserves and cash runway.
+9. **Marketing Attribution:** channel/campaign/ad set/ad/creative/placement, UTM, funnel and value, platform-reported vs independently observed attributed sales, first/last-touch rules, blended CAC, ROAS, MER, creative fatigue, incrementality uncertainty.
+10. **Customers / Cohorts:** first vs returning, cohort retention, purchase frequency, AOV, gross/estimated customer LTV (do not claim causal accuracy), RFM segmentation, repeat behavior, refund history and privacy-safe segments.
+11. **Experiments / Site Engineering:** hypothesis, page/template version, feature flag, variant exposure, test population, click/conversion/performance, minimum detectable effect, test duration, rollback and data significance/certainty.
+12. **AI CEO Decision Audit:** opportunity evidence, product recommendation and store chosen, expected margin and assumptions, confidence, policy checks, who/what acted, tool errors, code commits, cost and verification, realized outcome, counterfactuals when available.
+13. **Reliability / Ops:** site availability, page latency, Core Web Vitals, checkout webhook success, payment reconciliation lag, supplier error rates, queue backlog, task retries, data-freshness SLA and incident log.
+
+### 14.3 Mandatory granular drill-down dimensions
+- **Commerce:** store, brand, domain, country, region, currency, category, product, SKU/variant, supplier, order, order item, buyer lifecycle, fulfillment provider, warehouse/origin and carrier.
+- **Funnel:** device type, browser, OS, language, referral, UTM source/medium/campaign/content/term, landing page, experiment, date/hour, promotion/discount code.
+- **Marketing:** channel, ad account, campaign, ad set, ad, creative version, placement, audience segment (privacy safe), attribution window/model.
+- **Financial:** booking vs settlement date, transaction currency, functional currency, FX rate/time/source, tax component, payment instrument type (non-sensitive), payout batch, direct/allocated expense.
+- **Automation:** AI agent, task, parent job, prompt/version reference, data source, policy tier, approval, tool/provider operation, deployment/version, outcome and rollback reference.
+
+Every aggregate should drill down to underlying authorized individual records where recorded; not invent finer granularity than available. Use row-level permissions and PII minimization.
+
+### 14.4 Core definitions and formulas (machine-tested)
+- `Conversion Rate = sessions with verified purchase / eligible sessions` (make session window, bot filters, consent exclusions explicit; distinguish orders from purchasing sessions).
+- `AOV = net merchandise revenue / paid orders` (specify treatment of shipping, returns, taxes and cancellations).
+- `Gross Merchandise Value`, `Gross Sales`, `Net Sales`, `Captured Payment`, `Payout` are distinct; expose reconciliation.
+- `Contribution Profit = net earned revenue excl. collected indirect tax - actual supplier product cost - supplier shipping/handling - payment/FX/platform fees - merchant-funded taxes/duties - discounts not already netted - attributable marketing - realized/estimated refund, chargeback and return costs`. Avoid double-counting rebates and discounts.
+- `Contribution Margin = contribution profit / net earned revenue`; `ROAS = attributed revenue / reported ad spend`; `MER = net revenue / total marketing spend`. Mark attribution uncertainty and what spend is excluded.
+- `CAC = acquisition spend / attributable new customers` by defined attribution assumptions; `LTV` model derived from historical cohorts with confidence and return data.
+- `Break-even CAC = pre-acquisition contribution per incremental acquired customer` under stated assumptions, not an observed statistic.
+- `On-Time Delivery = delivered orders at or before promised arrival / eligible delivered orders`, plus breach count for undelivered late orders separately.
+- Recognize source-system clocks, currency conversions, time zone and refund lag. All percentages and rates denominator-verified in tests.
+
+### 14.5 Ingestion, warehouse and data correctness
+- **Event taxonomy:** first-party server events for catalog/order/payment/fulfillment/return/agent actions and consent-respecting client events for sessions/product views/cart/checkout.
+- **Provider imports:** signed payment webhooks + PSP settlement reports, CJ API orders/tracking/prices, ad platforms via authorized APIs, carrier exceptions and accounting records.
+- **Storage model:** immutable raw events -> validated normalized fact tables `fact_order_item, fact_payment_event, fact_supplier_purchase, fact_shipping_event, fact_ad_cost, fact_site_event, fact_agent_action, fact_experiment_exposure`; dimensions `dim_store, dim_product, dim_variant, dim_supplier, dim_campaign, dim_device, dim_time, dim_country, dim_currency`.
+- Use Postgres initially with materialized aggregates; add ClickHouse/columnar warehouse only as data volume dictates. Implement schema registry, deduplication, watermark/late arrival handling, store-local time zones, reconciliation jobs, bot/duplicate filtering, lineage and data freshness labels.
+- **Accuracy gates:** never mark a sale paid because browser returned success; never count an order as supplier-fulfilled until provider confirmation; never equate ad platform reported revenue with independently verified sales; distinguish estimated and settled supplier cost.
+- **Data security:** pseudonymous analytics where feasible, privacy/consent enforcement, data minimization, retention policy, encryption and role-scoped exports.
+- **Export and query:** CSV/XLSX/PDF/JSON; saved reports; filterable multi-column pivots; custom metrics/query builder with safe semantic-layer grammar; scheduled digests and event-driven anomaly alerts.
+
+### 14.6 Proactive AI owner actions triggered by reports
+The AI CEO evaluates reports on durable schedules + material events. Every detection creates an **evidence-backed case** with trigger, confidence, affected records, cost/profit impact, recommendation, authorized immediate action, verification task and stop criteria:
+- Product conversions collapse on mobile -> inspect browser/device regressions, create tested safe UI patch, canary and revert if CVR/latency worsen.
+- Paid product has supplier price jump -> recalc net contribution; pause/reprice listing within rules before new orders.
+- High traffic / low conversion by locale -> review offer, speed and shipping; A/B test and track cohort.
+- Ads spend above profitable CAC threshold -> reduce/pause within authorized budget.
+- Supplier on-time p90 worsens -> hold new promotions, choose verified supplier alternative, communicate truthful ETA.
+- Refund spikes for size/quality -> investigate compliant listing accuracy or unlist risky SKU.
+- Improving contribution at one store vs another -> shift **pre-authorized** experiment capacity, not unlimited financial spend.
+- Payment settlement mismatches supplier expense -> freeze risky automation, create reconciliation case, notify owner.
+
+### 14.7 Acceptance tests
+- Correct reconciliation from customer payment -> merchant order -> supplier purchase -> shipment -> refund -> settlement -> realized contribution with no duplicate counts.
+- Per-store, per-product and per-order drilldown totals match portfolio aggregates under refunds, partial refunds, currency effects and time-zone cutovers.
+- Event ingestion retries and out-of-order webhooks preserve exactly-once effects, unique source identity and lineage.
+- Campaign attributed revenue vs actual verified orders clearly differentiated.
+- AI CEO proactively detects injected profitability/checkout/supplier anomalies and safely initiates appropriate permitted actions **without any user prompt**.
+- Dashboard reflects update lag and source status; fails closed to `unknown` instead of fabricated zero/estimated truth.
+- Access-control test ensures cross-store PII, credentials, order data and AI memory never leak across stores.
+
+### 14.8 Delivery sequence
+1. **Foundation:** event instrumentation, state machine, verified payment/supplier order ledger, business metric definitions, raw/normalized store-isolated data.
+2. **High-value reporting:** live store/order/financial/product/supplier dashboards, cost accuracy, payouts and exceptions.
+3. **Growth analysis:** funnels, customer cohorts, marketing attribution, keyword/creative tests, saved custom dashboards.
+4. **AI CEO intelligence:** automatic cross-dimensional anomaly diagnosis, recommendations, trusted independent execution and post-action ROI.
+5. **Enterprise features:** robust historical segmentation, scheduled exports, semantic query builder, multi-country FX, SLA/real-time observability and forecasting.
+
+**Do not claim feature parity before tests and production data source verification.** High-end functionality requires substantial engineering beyond the dashboard UI alone.
