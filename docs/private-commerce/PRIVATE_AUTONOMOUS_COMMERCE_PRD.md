@@ -4,7 +4,7 @@
 **Parent system:** BotsTeam 2.0. **Business model:** Our own dropshipping profits, NOT subscription/SaaS resale. **Store strategy:** FIRST-PARTY CUSTOM COMMERCE ONLY — Shopify, WooCommerce, AutoDS and similar hosted/plug-in store platforms are explicitly excluded.
 
 ## 1. Mission and success criteria
-Build a private, AI-operated multi-brand, multi-market dropshipping business. One owner sets business objectives, risk limits, account authorizations, market restrictions and budgets. Specialist agents research products, vet suppliers, generate and deploy stores, create truthful marketing assets (including video), improve SEO, coordinate ads, route paid orders, support customers, reconcile financials and continuously optimize verified contribution profit. The system must demonstrate actions with evidence, not merely produce recommendations.
+Build a private, AI-operated multi-brand, multi-market dropshipping business. One owner sets business objectives, risk limits, account authorizations, market restrictions and budgets **once at onboarding**; daily prompts are optional, never required for operations. Specialist agents proactively initiate and assign tasks without user instructions. Specialist agents research products, vet suppliers, generate and deploy stores, create truthful marketing assets (including video), improve SEO, coordinate ads, route paid orders, support customers, reconcile financials and continuously optimize verified contribution profit. The system must demonstrate actions with evidence, not merely produce recommendations.
 
 **Non-goals:** customer subscriptions, third-party account management SaaS, fake reviews, invented product claims, unauthorized website scraping, counterfeit products, covert customer impersonation, unrestricted financial transactions or bypassing marketplace/advertising terms.
 
@@ -184,3 +184,63 @@ The agent can independently adjust reversible content, templates and tested fron
 7. Integrate product sourcing/content generator and safe self-editing frontend agent.
 8. Integrate video generation provider and creative evaluation.
 9. Test failover, reconciliation, permissions and customer support flows.
+
+## 13. Autonomous AI Business Owner — non-negotiable operating mode (owner clarification, 2026-11-07)
+
+### 13.1 What the owner wants
+**Not** a prompt-response assistant or a dashboard that requires the human to pick every next task. Build an always-on **initiative-taking business owner** that independently:
+- Observes configured source/supplier signals, search demand and stores on recurring/event-based workflows.
+- Identifies which products are trending or promising, in which country, and which *existing* store fits; explains why the data supports (or does not support) the inference.
+- Makes a complete **per-product and per-store contribution-profit model** using fresh supplier quote + shipping + fees/FX/taxes + promotion/CAC assumptions + return allowance; state assumptions, source timestamps, confidence and sensitivity analysis.
+- Ranks opportunities by risk-adjusted expected contribution after measurable demand and operational feasibility checks.
+- Forms an execution plan; assigns tasks to product/coding/SEO/media/ads/fulfillment agents; performs low-risk actions without waiting for commands; and uses owner-configured bounded delegation for spends and supplier purchases.
+- Sends owner-initiated opportunity briefs, decisions taken, results and exceptions **via dashboard push, notifications and optional spoken briefing**. Conversational text/voice is a convenience, not the trigger for business work.
+- Learns from verified past performance; revisits paused ideas, stops failing experiments, modifies listings and improves store pages within automated test and rollback constraints.
+
+**Illustrative AI-initiated output:** 
+> Opportunity: [verifiable product]. Source: [authorized supplier, quote timestamp]. Trend evidence: [source, date]. Suitable store: [existing brand]. Selling price range [A–B], delivered supplier cost [C], estimated fees [D], acquisition cost range [E–F], return allowance [G], expected contribution [range], break-even CAC [H], delivery [days], confidence [low/medium/high]. Decision: test/draft/launch/hold with reasons. Steps already completed: [research, assets, staging]. Authorized next actions: [publish/experiment/order] and stop conditions. Request approval only when the action crosses configured policy limits.
+
+### 13.2 Event-driven initiative engine
+Persistent signals (with timestamps, provider origins, error/latency status):
+1. **Markets:** search volume/direction, competition, seasonal events, channel demand and ad auction prices where official sources permit; differentiate observed data from generated hypotheses.
+2. **Suppliers:** newly added products, stock, live costs, shipping methods/ETAs, complaint/returns data and API limits.
+3. **Stores:** traffic funnel, add-to-cart, checkout abandonment, conversion, ROAS/CAC, refunds, chargebacks, out-of-stock and product-level margin.
+4. **Operations:** payment provider events, pending supplier orders, shipping exceptions, customer contacts, site availability, security and performance regressions.
+5. **Finance:** bank/PSP settlement reconciliation, refunds, available authorized supplier wallet budget, paid ads and projected cash flow.
+
+Use durable schedules plus webhooks, deduplicate by source+store+opportunity+time bucket, apply staleness and evidence checks and generate *ranked cases*, not generic scheduled chat outputs. Priority is proportional to expected owner value and urgency; rate-limit notifications.
+
+### 13.3 Decision rights instead of daily commands
+| Autonomy tier | Scope | Rule |
+| --- | --- | --- |
+| L0 Observe & advise | Research, cost models, insight digest, case preparation | Proactively automatic |
+| L1 Reversible zero-cost work | SEO draft, product content, test code, QA, staging, notifications | Automatically execute if safe |
+| L2 Owner-preauthorized bounded actions | Publish compliant product listings; run capped ad tests; execute paid-order supplier purchases after verification and within per-order/daily/country/merchant caps | Automatically execute with immutable audit and enforced guardrails |
+| L3 Financial/security/legal exceptions | New/unbounded budgets, new payment credentials, policy/security changes, substantial refunds, risky inventory purchases, new jurisdiction compliance | Hold and request owner review |
+
+No autonomy tier can override payment verification, secret scopes, consumer protection, data protection, provider terms, IP/trademark restrictions, or account permissions. Use independent execution-policy checks, not the same model's self-approval. Grant owner an emergency stop.
+
+### 13.4 CEO decision loop / memory
+`SENSE -> VALIDATE -> FORECAST -> PRIORITIZE -> DECIDE -> DELEGATE -> EXECUTE -> VERIFY -> LEARN -> BRIEF -> REPEAT`
+
+The persistent decision log stores each opportunity's source data, rationale, assumptions, forecast version, options considered, policy tier, planned actions, actual actions, verified results and actual realized contribution profit. Agents must distinguish *predicted* trend and margin from *observed* demand and *settled* profit; use a confidence score and show why data is insufficient.
+
+No "success" until independent postconditions confirm the product is live, the payment is captured, the supplier accepted/paid the order, shipment is real, etc.
+
+### 13.5 Owner-facing UI
+- **AI CEO Home:** What I found; What I decided; What I executed; What needs your attention; Profit today/7d/30d; cash exposure; issues needing action.
+- **Opportunity cards:** evidence-backed trend, selected store, target country, market size evidence (if measured), costs/fees/expected net contribution, confidence, chosen experiment, artifacts and execution state.
+- **Voice briefings:** synthesized Hindi/Gujarati/English explanation with transcript and sources; voice input optional and not required for discovery/execution. Confirm supported voice generation provider, consent and runtime cost before implementation.
+- **Agent Activity:** agent task tree, job trace, action ledger, previews, supplier statuses, code change diffs and rollback.
+- **Risk and Delegation:** owner-set thresholds, budget caps, high-risk review, kill switch and escalation queue.
+- **Daily/weekly executive summaries:** sent only if useful, with activity and verified financial outcomes; immediate alerts for payment/supplier/compliance failures. No spamming generic recommendations.
+
+### 13.6 Acceptance tests for initiative (not just chat)
+- Run a pilot autonomously for seven consecutive days **without user prompts** in a controlled sandbox: recover from process restarts; find legitimate opportunities; generate source-backed and conservatively costed ranked recommendations; self-assign, complete and verify approved low-risk steps; alert only on real exceptions.
+- Demonstrate that it selects the right candidate store and rejects a tempting product with bad supplier margin/shipping/reliability.
+- Demonstrate that invalid trend data, no vendor quote or stale inventory leads to **hold**, not invented financials.
+- Demonstrate owner sees actionable briefs and verified execution, not a daily list of homework.
+- Demonstrate no unapproved monetary spend, no duplicate supplier purchase, no data leak across stores, reversible store code changes and reliable emergency stop.
+- Promotion to production happens only after these plus the original payment/fulfillment readiness gates.
+
+**Interpretation of Alippo benchmark:** Their published 2026-11-05 'AI-initiated task' shows proactive drafting with explicit owner approval before publishing. Our owner wants an equivalent initiative model plus pre-authorized policy-bounded auto execution. Instagram voice UI was reported by owner but is not independently verified as generally released; do not make competitor voice-release claims a technical dependency.
