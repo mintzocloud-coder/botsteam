@@ -324,3 +324,9 @@ The AI CEO evaluates reports on durable schedules + material events. Every detec
 5. **Enterprise features:** robust historical segmentation, scheduled exports, semantic query builder, multi-country FX, SLA/real-time observability and forecasting.
 
 **Do not claim feature parity before tests and production data source verification.** High-end functionality requires substantial engineering beyond the dashboard UI alone.
+
+## 15. Universal Multi-Supplier Mandate (2026-11-07 owner override)
+
+**This supersedes any earlier first-CJ or CJ-specific dependency assumptions.** Build a provider-agnostic Supplier Hub supporting owner-supplied supplier URLs, official APIs, OAuth/API keys, documented MCP, B2B EDI/SFTP/catalog feeds and **only explicitly permitted** browser account assistance. Provider capability and access must be validated per account and country. Shopify/WooCommerce/Wix/AutoDS are not dependencies of our custom commerce backend. CJdropshipping is optional. Never claim login alone confers autonomous ordering/payment. At least two independent supplier adapter probes and multi-vendor fulfillment/fee/returns tests are required for universal-integration acceptance.
+
+See [Universal Supplier Integration V2](./UNIVERSAL_SUPPLIER_INTEGRATION_V2.md) and the owner-supplied single-file Muse Master Plan V2.0 for provider matrix, adapter SDK, account-consent workflow, 23 new supplier work items and 35 new tests. Preserve all explicit consent, API permission, money caps and no-CAPTCHA/OTP bypass requirements.
